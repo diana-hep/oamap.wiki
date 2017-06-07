@@ -202,6 +202,10 @@ The `NumpyFillable` objects can be bound in a `NumpyFillableGroup`, which has `w
 
 Naturally, these Numpy-based functions are concrete subclasses of more general interfaces.
 
+## Reading from files
+
+Notice that `NumpyStream` reads from a Numpy zip file in a continuous way.
+
 ## Recursive data types
 
 I've tested a few variations on tree structures, and it works. Interestingly, the shredding/unshredding algorithms _didn't have to be modified_ to support recursive data types.
@@ -211,3 +215,7 @@ I've tested a few variations on tree structures, and it works. Interestingly, th
 In a good system, there should be a way to save the type schemas as JSON (or something) and save them near or associated with the data. However, if that isn't possible, the type schemas are stored losslessly in the generated names of the arrays in the namespace. Thus, both the data and the types get shredded: the data are encoded in flat arrays and the types are encoded in string names.
 
 This is why the name handling is complex enough to require its own module. It has to store labels and runtime names with proper handling of recursive types (which can generate ambiguous names).
+
+## FAST shredding/unshredding
+
+The implementations you see here are slow and simple, doing type checks in the hot loop, making it slower than it needs to be. My next step is to generate Python code from the type objects (with attached array names). Most of the checks can be taken out of the loop, leaving just index incrementation and array dereferencing. Next after that is to try to lower them into Numba code.
