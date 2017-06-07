@@ -97,10 +97,11 @@ The resolve function can also take a list of separately rooted types to resolve 
 ```
 x, y = resolve(List("X", label="Y"), List("Y", label="X"))
 ```
+assigns the following (note that the repr shows you just enough to understand each type in isolation).
    * `x → List(List('Y', label='X'), label='Y')`
    * `y → List(List('X', label='Y'), label='X')`
 
-Only lists and (someday) unions can make a type recursive, and only records can make recursive types have content other than their structure. Pure-structure recursive types like
+Only lists and (someday) unions can make a recursive type that can have finite (expressible) data. Only records can make recursive types have content other than their structure. Pure-structure recursive types like
 ```
 resolve(List("L", label="L"))
 ```
@@ -117,5 +118,50 @@ The primitive layer defines all the fixed-width numbers and the LRUP layer defin
 For applications like these, one would make a subclass of `Type` (the base type of `Primitive`, `List`, and `Record`) and `Type.register("name", cls)` it in a global registry. This name gets associated with the runtime type when it is saved and reading it back will invoke methods on the subclass `cls`, which can do anything. That way, a `List(uint8)` of MAC addresses gets interpreted differently from a `List(uint8)` of Unicode strings. Note that this is adding a nominative layer on top of our structural type system.
 
 Runtime types have not been implemented, but I've set the groundwork in place to allow for them.
+
+# Shredding and unshredding data
+
+Functions are in place to shred and unshred data, though these will eventually be wrapped up in a less labor-intensive interface. This section acts as a walkthrough of the process.
+
+```
+from shredtypes.shred import *
+from shredtypes.flat.np import *
+```
+
+## Step 1: define a type
+
+Either use the type constructors above or `shredtypes.typesystem.fromdata.infertype` to infer a type from some data. Let's use the following example:
+```
+tpe = resolve(List(List(Record({"a": int32, "b": float64}))))
+```
+(The `resolve` isn't necessary, but an automated tool would always apply it. This is the example from my talk and whitepaper.)
+
+## Step 2: declare the arrays
+
+A single data structure may be shredded into many arrays. These will go into a namespace of arrays, like a dictionary of Python arrays or URLs of binary blobs on a webserver, and we don't want to clobber other names in the namespace. Therefore, all generated names are suffixed onto a `"basename"`, so the user only needs to ensure that the basename is a unique prefix. For instance, the full path of an empty directory in S3.
+
+```
+dtypes = declare(tpe, "basename")
+```
+
+This does two things: (1) gives you a dictionary of array names to dtypes and (2) connects the elements of `tpe` to their corresponding array names (changes it in-place).
+
+   * `dtypes` becomes
+
+         {'basename[][]@size': dtype('uint64'),
+          'basename[][]-a': dtype('int32'),
+          'basename[][]-b': dtype('float64')}`
+
+   * `tpe.items.items.fields["a"].arrayname`, for instance, becomes
+
+         'basename[][]-a'
+
+
+
+
+
+
+
+
 
 
