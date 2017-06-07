@@ -5,17 +5,18 @@
 └── shredtypes             someday a PyPI package
     ├── typesystem         module for defining type systems in layers
     │   ├── defs.py        base classes and common functions
-    │   ├── lr.py          LR for the list-record layer; will become LRUP for
-    |   |                      list-record-union-pointer in one layer
+    │   ├── lr.py          LR for the list-record layer; will eventually become
+    |   |                      an "LRUP" layer for list-record-union-pointer
     │   ├── np.py*         primitive types layer from Numpy dtypes
     │   └── fromdata.py    functions for inferring a type from given Python data
     ├── flat               module for handling flat arrays
     │   ├── defs.py        base classes and common functions
     │   ├── names.py       managing names in the flat array namespace
     │   └── np.py*         Numpy as the flat arrays
-    └── shred.py*          turning objects into flat arrays and back again
+    └── shred.py           turning objects into flat arrays and back again
 
-*Numpy dependencies are isolated within these three submodules.
+*Numpy dependencies are isolated within these two submodules.
+(Dtypes are used elsewhere, but only in a duck-typed way.)
 ```
 
 # Defining types
@@ -85,8 +86,20 @@ Records _cannot_ be nullable, which is a consequence of using special values in 
 
 ## Recursively defined types
 
-All types take a "label" and can refer to themselves using this label.
+All types take a "label" and can refer to themselves using this label. That makes it possible to define types recursively, and an additional function "resolves" those labels to create circular connections in the type object.
 
+This is a tree:
+```
+resolve(Record({"children": List("T"), "data": float64}, label="T"))
+```
+
+Only lists and (someday) unions can make a type recursive, and only records can make recursive types have content other than their structure. Pure-structure recursive types like
+```
+resolve(List("L", label="L"))
+```
+won't be supported. (I'm not interested in doing Peano arithmetic.)
+
+## Runtime types
 
 
 
