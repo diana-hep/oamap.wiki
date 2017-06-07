@@ -67,7 +67,7 @@ and lists are nullable (though I might change that: we might not care about the 
 
 ## Records
 
-Records have named, typed fields but no names. Therefore, any type checks based on these records are structural (do you have the right field names and types?) rather than nominal (do you have the right name, assuming a global namespace of record names). This is more flexible, and nominal can be emulated from structural.
+Records have named, typed fields but no names. Therefore, any type checks based on these records are structural (do you have the right field names and types?) rather than nominal (do you have the right name, assuming a global namespace of record names). This is more flexible, and you can always derive names from the structure if you need to shoehorn these types into a nominally typed language.
 
 The fields can be provided as a dictionary.
 
@@ -93,16 +93,29 @@ This is a tree:
 resolve(Record({"children": List("T"), "data": float64}, label="T"))
 ```
 
+The resolve function can also take a list of separately rooted types to resolve them together. For example,
+```
+x, y = resolve(List("X", label="Y"), List("Y", label="X"))
+```
+   * `x → List(List('Y', label='X'), label='Y')`
+   * `y → List(List('X', label='Y'), label='X')`
+
 Only lists and (someday) unions can make a type recursive, and only records can make recursive types have content other than their structure. Pure-structure recursive types like
 ```
 resolve(List("L", label="L"))
 ```
-won't be supported. (I'm not interested in doing Peano arithmetic.)
+won't be supported. (I'm not interested in doing Peano arithmetic on `[[], [[], [[]]], [[], [], [[]]]]`.)
 
 ## Runtime types
 
+The primitive layer defines all the fixed-width numbers and the LRUP layer defines lists, records, (someday) unions, and (someday) pointers. This is a complete set of data storage types, but the set of runtime types is open-ended, new ones will always be devised. However, all runtime types of interest can be losslessly expressed as storage types. For example,
+   * MAC addresses are `List(uint8)` where each list happens to have length 6. It will be accompanied by a list-size array full of sixes, but who cares? That compresses to almost nothing.
+   * Unicode strings are `List(uint8)` with variable width. 1, 2, 3, or 4 `uint8` values are interpreted as Unicode characters.
+   * Same for arbitrary-precision integers and ratios.
+   * Lookup tables are stored as `List(Record({"key": K, "value": V}))` but should be decerialized into hashmaps. We need an iterator over the list of records and a high-level interface that fills the hashmap form before giving it to the user.
 
+For applications like these, one would make a subclass of `Type` (the base type of `Primitive`, `List`, and `Record`) and `Type.register("name", cls)` it in a global registry. This name gets associated with the runtime type when it is saved and reading it back will invoke methods on the subclass `cls`, which can do anything. That way, a `List(uint8)` of MAC addresses gets interpreted differently from a `List(uint8)` of Unicode strings. Note that this is adding a nominative layer on top of our structural type system.
 
-
+Runtime types have not been implemented, but I've set the groundwork in place to allow for them.
 
 
