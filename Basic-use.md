@@ -230,11 +230,18 @@ Now the full procedure (for a recursive type) is:
 
 ```
 >>> tpe = resolve(List(Record(dict(children=List("T"), data=float64), label="T")))
+
 >>> dtypes = declare(tpe, "x")
+
 >>> arrays = NumpyFillableGroup(dtypes)
->>> toflat([{"children": [{"children": [{"children": [], "data": 3.3}], "data": 2.2}, {"children": [], "data": 4.4}], "data": 1.1}, {"children": [], "data": 5.5}], tpe, arrays, "x")
+
+>>> toflat([{"children": [{"children": [{"children": [], "data": 3.3}],
+             "data": 2.2}, {"children": [], "data": 4.4}], "data": 1.1},
+             {"children": [], "data": 5.5}], tpe, arrays, "x")
+
 >>> arrays.byname("x[T]%T-children[T]@size")._arrays
 [array([2, 2, 1, ..., 0, 0, 0], dtype=uint64)]
+
 >>> fromflat(arrays, tpe, "x")
 [{'data': 1.1000000000000001, 'children': [{'data': 2.2000000000000002, 'children': [{'data': 3.2999999999999998, 'children': []}]}, {'data': 4.4000000000000004, 'children': 
 []}]}, {'data': 5.5, 'children': []}]
