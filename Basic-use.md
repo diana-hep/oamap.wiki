@@ -20,16 +20,22 @@
 
 # Defining types
 
+Start by importing the Numpy primitive layer (`typesystem.np`) and the LR layer (`typesystem.lr`).
+
 ```
 from shredtypes.typesystem.np import *
 from shredtypes.typesystem.lr import *
 ```
+
+## Primitive types
 
 Primitives from `typesystem.np` have the same names as Numpy dtypes:
    * `uint8` 8-bit unsigned
    * `int32` 32-bit integer
    * `float64` IEEE double
    * `complex128` complex because Numpy has this feature, so we inherit it.
+
+## Nullable types
 
 These types are not by default nullable, but just do
 ```
@@ -43,6 +49,43 @@ Null values are represented using special values, stealing from the dynamic rang
    * Unsigned integer types use the maximum value of their range (`2**n - 1`).
    * Complex types use floating point `NaN` for both real and imaginary parts; `NaN` for only one of the two parts is undefined.
 
+In principle, a large number of nulls should compress down as well as bitmasks and definition levels.
+
+## Lists
+
+Lists are homogeneous, parameterized by one type:
+
+```
+List(int32)
+List(List(int32))
+List(List(List(int32)))
+List(List(List(List(int32))))
+```
+
+and lists are nullable (though I might change that: we might not care about the difference between a missing list and an empty list).
+
+## Records
+
+Records have named, typed fields but no names. Therefore, any type checks based on these records are structural (do you have the right field names and types?) rather than nominal (do you have the right name, assuming a global namespace of record names). This is more flexible, and nominal can be emulated from structural.
+
+The fields can be provided as a dictionary.
+
+```
+Record({"x": int32, "y": float64})
+Record(dict(x = int32, y = float64))
+```
+
+Records and lists can be mixed and matched in any way.
+
+```
+List(Record({"x": int32, "y": List(Record({"z": List(float64)}))}))
+```
+
+Records _cannot_ be nullable, which is a consequence of using special values in primitives and the fact that records get "compiled away" when converted into arrays. You can make all fields of a record nullable, but a single bitmask for the whole record might compress better than that. 
+
+## Recursively defined types
+
+All types take a "label" and can refer to themselves using this label.
 
 
 
