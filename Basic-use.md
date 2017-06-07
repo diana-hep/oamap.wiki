@@ -243,6 +243,8 @@ Now the full procedure (for a recursive type) is:
 [array([2, 2, 1, ..., 0, 0, 0], dtype=uint64)]
 
 >>> fromflat(arrays, tpe, "x")
-[{'data': 1.1000000000000001, 'children': [{'data': 2.2000000000000002, 'children': [{'data': 3.2999999999999998, 'children': []}]}, {'data': 4.4000000000000004, 'children': 
-[]}]}, {'data': 5.5, 'children': []}]
+[{'data': 1.1000000000000001, 'children': [{'data': 2.2000000000000002,
+ 'children': [{'data': 3.2999999999999998, 'children': []}]}, {'data':
+4.4000000000000004, 'children': []}]}, {'data': 5.5, 'children': []}]
 ```
+(which is the same as what went in).
