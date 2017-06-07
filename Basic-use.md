@@ -1,6 +1,6 @@
 # Organization
 
-This tutorial works with [revision 29](https://github.com/diana-hep/shredtypes/releases/tag/rev29).
+This tutorial only works with [revision 29](https://github.com/diana-hep/shredtypes/releases/tag/rev29). See the end of this document for updates starting at revision 33.
 
 ```
 ├── README.md
@@ -159,17 +159,10 @@ This does two things: (1) gives you a dictionary of array names to dtypes and (2
 
 ## Step 3: create appendable arrays
 
-```
-from shredtypes.flat.np import *
-arrays = {n: NumpyFillable(d) for n, d in dtypes.items()}
-```
-
-These NumpyFillables have an `append` method, but they allocate arrays as needed in 1 MB blocks. If you want to more easily see what you're doing, say
+For now, we'll use Python lists. They're easy to inspect. This is no longer possible in Revision 33 (see below).
 ```
 arrays = {n: [] for n, d in dtypes.items()}
 ```
-
-Actually, I haven't tested `NumpyFillables` yet; use Python lists.
 
 ## Step 4: insert a few values
 
@@ -221,3 +214,28 @@ This is why the name handling is complex enough to require its own module. It ha
 ## FAST shredding/unshredding
 
 The implementations you see here are slow and simple, doing type checks in the hot loop, making it slower than it needs to be. My next step is to generate Python code from the type objects (with attached array names). Most of the checks can be taken out of the loop, leaving just index incrementation and array dereferencing. Next after that is to try to lower them into Numba code.
+
+## API changes
+
+Starting at Revision 33, you can no longer use plain Python lists and dictionaries as `arrays`, but some Numpy-based classes adhering to generic interfaces:
+
+```
+from shredtypes.flat.np import *
+arrays = arrays = NumpyFillableGroup(dtypes)
+```
+
+This `NumpyFillableGroup` uses Numpy arrays as fillable buffers, allocating in 1 MB blocks. All of these satisfy interfaces that aren't Numpy-specific.
+
+Now the full procedure (for a recursive type) is:
+
+```
+>>> tpe = resolve(List(Record(dict(children=List("T"), data=float64), label="T")))
+>>> dtypes = declare(tpe, "x")
+>>> arrays = NumpyFillableGroup(dtypes)
+>>> toflat([{"children": [{"children": [{"children": [], "data": 3.3}], "data": 2.2}, {"children": [], "data": 4.4}], "data": 1.1}, {"children": [], "data": 5.5}], tpe, arrays, "x")
+>>> arrays.byname("x[T]%T-children[T]@size")._arrays
+[array([2, 2, 1, ..., 0, 0, 0], dtype=uint64)]
+>>> fromflat(arrays, tpe, "x")
+[{'data': 1.1000000000000001, 'children': [{'data': 2.2000000000000002, 'children': [{'data': 3.2999999999999998, 'children': []}]}, {'data': 4.4000000000000004, 'children': 
+[]}]}, {'data': 5.5, 'children': []}]
+```
