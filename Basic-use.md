@@ -167,10 +167,13 @@ These NumpyFillables have an `append` method, but they allocate arrays as needed
 arrays = {n: [] for n, d in dtypes.items()}
 ```
 
+Actually, I haven't tested `NumpyFillables` yet; use Python lists.
+
 ## Step 4: insert a few values
 
 ```
-toflat([[{"a": 1, "b": 1.1}], [], [{"a": 2, "b": 2.2}, {"a": 3, "b": 3.3}]], tpe, arrays, "basename")
+obj = [[{"a": 1, "b": 1.1}], [], [{"a": 2, "b": 2.2}, {"a": 3, "b": 3.3}]]
+toflat(obj, tpe, arrays, "basename")
 ```
 
 The `toflat` function shreds a data structure and fills up the arrays (in-place, using `append`). Now the `arrays` should look like this:
@@ -185,18 +188,26 @@ The `toflat` function shreds a data structure and fills up the arrays (in-place,
 Define some indexes and call `fromflat`:
 ```
 indexes = {n: 0 for n in dtypes}
-fromflat(arrays, indexes, tpe, "basename")
+out = fromflat(arrays, indexes, tpe, "basename")
 ```
 which returns the original data.
 ```
-[[{'a': 1, 'b': 1.1}], [], [{'a': 2, 'b': 2.2}, {'a': 3, 'b': 3.3}]]
+out → [[{'a': 1, 'b': 1.1}], [], [{'a': 2, 'b': 2.2}, {'a': 3, 'b': 3.3}]]
+obj == out
 ```
 
+## Writing data to files
 
+The `NumpyFillable` objects can be bound in a `NumpyFillableGroup`, which has `write` and `reset` methods. In a big filling job, you fill the arrays until you run low on memory, then `write`, then `reset`, then continue filling.
 
+Naturally, these Numpy-based functions are concrete subclasses of more general interfaces.
 
+## Recursive data types
 
+I've tested a few variations on tree structures, and it works. Interestingly, the shredding/unshredding algorithms _didn't have to be modified_ to support recursive data types.
 
+## Extracting data types from names
 
+In a good system, there should be a way to save the type schemas as JSON (or something) and save them near or associated with the data. However, if that isn't possible, the type schemas are stored losslessly in the generated names of the arrays in the namespace. Thus, both the data and the types get shredded: the data are encoded in flat arrays and the types are encoded in string names.
 
-
+This is why the name handling is complex enough to require its own module. It has to store labels and runtime names with proper handling of recursive types (which can generate ambiguous names).
