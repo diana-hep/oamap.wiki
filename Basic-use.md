@@ -1,5 +1,7 @@
 # Organization
 
+This tutorial works with [revision 29](https://github.com/diana-hep/shredtypes/releases/tag/rev29).
+
 ```
 ├── README.md
 └── shredtypes             someday a PyPI package
