@@ -125,7 +125,6 @@ Functions are in place to shred and unshred data, though these will eventually b
 
 ```
 from shredtypes.shred import *
-from shredtypes.flat.np import *
 ```
 
 ## Step 1: define a type
@@ -136,7 +135,7 @@ tpe = resolve(List(List(Record({"a": int32, "b": float64}))))
 ```
 (The `resolve` isn't necessary, but an automated tool would always apply it. This is the example from my talk and whitepaper.)
 
-## Step 2: declare the arrays
+## Step 2: declare the array names and types
 
 A single data structure may be shredded into many arrays. These will go into a namespace of arrays, like a dictionary of Python arrays or URLs of binary blobs on a webserver, and we don't want to clobber other names in the namespace. Therefore, all generated names are suffixed onto a `"basename"`, so the user only needs to ensure that the basename is a unique prefix. For instance, the full path of an empty directory in S3.
 
@@ -156,6 +155,42 @@ This does two things: (1) gives you a dictionary of array names to dtypes and (2
 
          'basename[][]-a'
 
+## Step 3: create appendable arrays
+
+```
+from shredtypes.flat.np import *
+arrays = {n: NumpyFillable(d) for n, d in dtypes.items()}
+```
+
+These NumpyFillables have an `append` method, but they allocate arrays as needed in 1 MB blocks. If you want to more easily see what you're doing, say
+```
+arrays = {n: [] for n, d in dtypes.items()}
+```
+
+## Step 4: insert a few values
+
+```
+toflat([[{"a": 1, "b": 1.1}], [], [{"a": 2, "b": 2.2}, {"a": 3, "b": 3.3}]], tpe, arrays, "basename")
+```
+
+The `toflat` function shreds a data structure and fills up the arrays (in-place, using `append`). Now the `arrays` should look like this:
+```
+{'basename[][]@size': [3, 1, 0, 2],
+ 'basename[][]-a': [1, 2, 3],
+ 'basename[][]-b': [1.1, 2.2, 3.3]}
+```
+
+## Step 5: read them back
+
+Define some indexes and call `fromflat`:
+```
+indexes = {n: 0 for n in dtypes}
+fromflat(arrays, indexes, tpe, "basename")
+```
+which returns the original data.
+```
+[[{'a': 1, 'b': 1.1}], [], [{'a': 2, 'b': 2.2}, {'a': 3, 'b': 3.3}]]
+```
 
 
 
