@@ -2,6 +2,8 @@
 
 This tutorial only works with [revision 29](https://github.com/diana-hep/shredtypes/releases/tag/rev29). See the end of this document for updates starting at revision 33.
 
+**Update:** I've decided to give up on recursively defined types. Getting the iterators right involves too much copying of indexes (to unwind-protect). The use-case, trees, can be implemented using pointers, once I add pointers. Without recursively defined types, there's no advantage to "recursive counters" over "Arrow style" (see paper), so I'm going to focus on "Arrow style" only.
+
 ```
 ├── README.md
 └── shredtypes             someday a PyPI package
