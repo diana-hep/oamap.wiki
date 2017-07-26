@@ -1,1 +1,1 @@
-Welcome to the shredtypes wiki!
+Nothing to see here for now.
