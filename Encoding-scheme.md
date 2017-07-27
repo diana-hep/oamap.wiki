@@ -59,7 +59,7 @@ One Record is a subtype of another Record type if (a) both are tuples and the la
 
 Although `List(uint8)` may be interpreted as a string, this fact is not suggested by its bare type constructor. All types may therefore be labeled with runtime names and arguments. These labels do not influence its encoding as arrays— a `List(uint8)` gets decomposed into arrays in the same way regardless of whether it is meant to be a string— but they provide information about which functions the objects may be dispatched to, the traditional role of data types.
 
-The runtime name is either not present or it is a string, and the runtime arguments are an ordered sequence of strings (which may be empty).
+The runtime name is either not present or it is a string, and the runtime arguments are an ordered sequence of strings (which may be empty). The set of possible runtime names is limited to those known to the runtime system, though they should be identifiers (regular expression `[a-zA-Z_][a-zA-Z_0-9]*`).
 
 The implementation is free to interpret these strings in any way, though there are some common runtime types:
 
@@ -107,6 +107,30 @@ A set of columns that together describe a single PLUR type is called a dataset d
 A set of arrays that together describe a single PLUR object is called a dataset partition. If (and only if) an object has type List, it may be made of many partitions. Those numbered partitions together comprise the full dataset. A partition is the smallest unit of dataset granularity: all data associated with a partition must be available (though not necessarily in memory or local to a computer) to perform a calculation.
 
 ## Representing types as column names
+
+Data types can be encoded, losslessly, in the names of the arrays themselves. This is for flexibility: one does not need to track metadata in addition to the named arrays themselves. For instance, one user can save a collection of objects in a simple `.npz` file, e-mail the file to another user, and the latter can explore the data without any more information.
+
+All column names associated with a PLUR object start with a given prefix. It is the user's responsibility to ensure that this prefix carves out an otherwise unused region of namespace. If the namespace is a filesystem, an absolute path to a new directory ending in `/` would be sufficient.
+
+The algorithm for assigning names starts with the prefix at the root of the data type tree and recursively walks over the data type, appending to the current name. Each append starts (by default) with a hyphen `-`, but this is configurable. The delimiter should be chosen so that it is distinct from field names and runtime names (alphanumeric plus underscores), and it should also avoid special characters in the namespace. For instance, filesystems place special meaning on `/` or `\` and MongoDB places special meaning on `.`.
+
+The four generators are handled in the following ways.
+
+### Primitive
+
+
+### List
+
+
+### Union
+
+
+### Record
+
+
+
+
+
 
 
 
