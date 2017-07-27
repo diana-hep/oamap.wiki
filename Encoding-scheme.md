@@ -70,7 +70,7 @@ Pointers have some important special cases. First, the typesystem described abov
 
 Another important application of Pointers is to represent entries selected from a large `List`. In particle physics, this is known as an "event list," since the list is usually an enormous collection of physics events. Selecting a subset of events is an important operation, and saving the result as a `List(Pointer("events-Lo"))`, rather than as a copy of all of the original dataset's attributes saves space and delays the decision about which attributes are worth saving. Furthermore, event lists may be produced by indexed databases, accelerating select/process jobs with a database operation followed by a sequential scan.
 
-Given their importance, pointers could have been elevated to the level of a fundamental generator ("PLURP?"), except that they are conveniently represented by primitive integers.
+Given their importance, pointers could have been elevated to the level of a fundamental generator ("PLURP"?), except that they are conveniently represented by primitive integers.
 
 ## JSON representation of types
 
