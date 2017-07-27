@@ -35,12 +35,23 @@ Values of Union type may be one of several pre-specified types. A Union type is 
    * No meaning is associated with the order of types given by the user and duplicates are eliminated: they are a set.
    * There must be at least two possible types (after duplicate elimination), since a `Union(X)` may as well be `X` (and `Union()` doesn't mean anything).
    * None of the possible types may themselves be Unions, though an implementation could flatten the user's input. For example, if a user writes `Union(Union(X, Y), Z)`, an implementation could interpret that as `Union(X, Y, Z)`.
-   * The set of possibilities may contain subtype-supertype relationships. For example, `Union(int32, float64)` is valid even though any value that is an `int32` is also a `float64`. That way, the values that _can be_ represented as integers _are_ represented as integers. This is even more important for subtype-supertype relationships among records: `Union(Record(x=X), Record(x=X, y=Y))` saves both fields for objects that have them and only one field for objects that don't.
+   * The set of possibilities may contain subtype-supertype relationships. For example, `Union(int32, float64)` is valid even though any value that is an `int32` is also a `float64`. That way, the values that _can be_ represented as integers _are_ represented as integers. This is even more important for subtype-supertype relationships among records: `Union(Record(x=int32, y=float64), Record(x=int32))` saves both fields for objects that have them and only one field for objects that don't.
 
-Unlike the C language, PLUR Unions are tagged, meaning that there's a runtime value specifying which type a particular object belongs to. 
+Unlike the C language, PLUR Unions are tagged, meaning that there's a runtime value specifying which type a particular object belongs to. Furthermore, a PLUR implementation must unambiguously assign values to one of its possible types: always preferring subtypes over supertypes but generally from more specific types to less specific types.
 
+That is, a value of `3` could be an `int32` or a `float64`, but it must be tagged as `int32` because this is the subtype. A value of `{"x": 5, "y": 2.2}` could be a `Record(x=int32, y=float64)` or a `Record(x=int32)`, but it must be tagged as `Record(x=int32, y=float64)` because this is the subtype. For a less clear-cut example, neither `uint8` (from 0 to 255, inclusive) nor `int8` (from -128 to 127, inclusive) is a subset of the other. A value of `10` satisfies both. A PLUR implementation must have a deterministic algorithm for deciding how to tag this value. (The reference implementation chooses unsigned over signed.)
 
+Union subtypes follow the same rule as the other generators: if the set of values that can be represented by one type is contained within the set of values represented by another, the former is a subtype of the latter. Unlike other generators, both do not have to be Unions: `Union(uint8, int8)` is a subtype of `int16`.
 
+### Record
+
+Records are parameterized by an ordered list of contained types or a set of name-type pairs. Notably, the Records themselves are not named: two Record types are considered the same if they have the same contents.
+
+The contained types may either be an ordered list (anonymous tuple) or a set of named types (struct/class), but not both. In the latter case, names must satisfy this regular expression: `[a-zA-Z_][a-zA-Z_0-9]*` (alphanumeric with underscores, not leading with a number). An anonymous tuple may be thought of as a record with positive integer field names, since all other aspects are identical.
+
+A value is a member of a given Record type if it contains all the members (with the right types) required of the Record. This value may have additional members, not requested by the Record. That is, an object with floating point fields `x`, `y`, `z` is a member of type `Record(x=float64, y=float64, z=float64)`, but it is also a member of type `Record(x=float64, y=float64)`.
+
+One Record is a subtype of another Record type if (a) both are tuples and the latter has a starting subsequence of the fields of the former or (b) both are named and the latter has a subset of the name-type pairs of the former. Thus, `Record(x=float64, y=float64, z=float64)` is a subtype of `Record(x=float64, y=float64)`. This agrees with our intuition: a "cat" Record is a subtype of an "mammal" Record if "mammal" has height, weight, and furriness attributes while "cat" has these attributes and also calico, breed, and whisker length.
 
 
 
