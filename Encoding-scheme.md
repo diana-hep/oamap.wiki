@@ -74,11 +74,12 @@ Given their importance, pointers could have been elevated to the level of a fund
 
 ## JSON representation of types
 
-Data types may have a JSON representation, and this is part of the language-agnostic specification to encourage interoperability.
+Data types may have a JSON representation, and we describe it here as part of the language-agnostic specification to encourage interoperability.
 
-   * Primitive types are represented by a string denoting their data type. (In the Numpy implementation, this is the string representation of the Numpy dtype.) They may also be represented as `{"primitive": X}` where `X` is this string, to allow for additional 
-   * 
-
+   * Primitive types are represented by a string denoting their data type. (In the Numpy implementation, this is the string representation of the Numpy dtype.) They may also be represented as `{"primitive": X}` where `X` is this string, to allow for additional attributes (described below).
+   * Lists are represented as `{"list": X}` where `X` is the contained type.
+   * Unions are represented as `{"union": [X, Y, Z, ...]}` where `X, Y, Z...` are the possible types (in any order).
+   * Records are represented as `{"record": {"namex": X, "namey": Y, ...}}` where `"namex"` etc. are the field names and `X` etc. are their types. If a Record is an anonymous tuple, the "names" are string representations of positive integers, starting with 
 
 
 
