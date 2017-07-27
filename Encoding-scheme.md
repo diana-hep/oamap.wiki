@@ -34,7 +34,7 @@ List values intrinsically have an order, but this order does not need to be mean
 
 Values of Union type may be one of several pre-specified types. A Union type is parameterized by these possibilities as `Union(X, Y, Z, ...)`, with the following constraints:
 
-   * No meaning is associated with the order of types given by the user and duplicates are eliminated: they are a set.
+   * No meaning is associated with the order of types given by the user and duplicates are eliminated: they are a set. However, a PLUR implementation must define a stable sort on types to lay them out as arrays in a deterministic order.
    * There must be at least two possible types (after duplicate elimination), since a `Union(X)` may as well be `X` (and `Union()` doesn't mean anything).
    * None of the possible types may themselves be Unions, though an implementation could flatten the user's input. For example, if a user writes `Union(Union(X, Y), Z)`, an implementation could interpret that as `Union(X, Y, Z)`.
    * The set of possibilities may contain subtype-supertype relationships. For example, `Union(int32, float64)` is valid even though any value that is an `int32` is also a `float64`. That way, the values that _can be_ represented as integers _are_ represented as integers. This is even more important for subtype-supertype relationships among records: `Union(Record(x=int32, y=float64), Record(x=int32))` saves both fields for objects that have them and only one field for objects that don't.
@@ -118,12 +118,15 @@ The four generators are handled in the following ways.
 
 ### Primitive
 
+Nothing is appended to the name, it is taken as-is. An object consisting of nothing but a primitive would have exactly the same name as the prefix, but deeply nested primitives would have longer names.
 
 ### List
 
+Appends the name with `-Lo` to store an offsets array for the List (described in more detail below). Recurses into the contained type with `-Ld` appended to the name, for the data.
 
 ### Union
 
+Appends the name with `-Ut` to store a tag array and `-Uo` to store an offsets array. Recurses into its sorted type parameters with `-Ud0`, `-Ud1`, etc. for each possible type.
 
 ### Record
 
