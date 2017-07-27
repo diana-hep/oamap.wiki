@@ -2,7 +2,9 @@
 
 This document describes how **PLUR** encodes **Primitives**, **Lists**, **Unions**, and **Records** as flat arrays, including the naming convention that preserves type information. It is described in a language-independent way, serving as a specification for implementing PLUR in other languages.
 
-## Typesystem
+# Description of PLUR types
+
+## Fundamental generators
 
 Data types are constructed from instances of the following four generators:
 
@@ -79,10 +81,32 @@ Data types may have a JSON representation, and we describe it here as part of th
    * Primitive types are represented by a string denoting their data type. (In the Numpy implementation, this is the string representation of the Numpy dtype.) They may also be represented as `{"primitive": X}` where `X` is this string, to allow for additional attributes (described below).
    * Lists are represented as `{"list": X}` where `X` is the contained type.
    * Unions are represented as `{"union": [X, Y, Z, ...]}` where `X, Y, Z...` are the possible types (in any order).
-   * Records are represented as `{"record": {"namex": X, "namey": Y, ...}}` where `"namex"` etc. are the field names and `X` etc. are their types. If a Record is an anonymous tuple, the "names" are string representations of positive integers, starting with 
+   * Records are represented as `{"record": {"namex": X, "namey": Y, ...}}` where `"namex"` etc. are the field names and `X` etc. are their types. If a Record is an anonymous tuple, the "names" are string representations of positive integers, starting with `"1"`.
 
+JSON objects representing each type may additionally specify:
 
+   * `"rtname": <string>` to label the type with a runtime name.
+   * `"rtargs": [<strings>...]` to label the type with runtime arguments.
+   * `"column": <string>` to override the default column association for this type.
+   * Union types additionally have `"column2": <string>` because they require two columns (described below).
+   * Any unrecognized key-value pairs are not an error.
 
+# Representation of PLUR data
+
+## Terminology
+
+Now that data types and their values have been defined, we describe their translation into columns. We distinguish between columns and arrays as:
+
+   * **column:** name and bit width/numeric interpretation (e.g. Numpy's dtype),
+   * **array:** length and numerical data (always one-dimensional).
+
+Thus, the columns are (small) metadata, sufficient for determining data types, and the arrays are (big) data, necessary for performing calculations.
+
+A set of columns that together describe a single PLUR type is called a dataset description.
+
+A set of arrays that together describe a single PLUR object is called a dataset partition. If (and only if) an object has type List, it may be made of many partitions. Those numbered partitions together comprise the full dataset. A partition is the smallest unit of dataset granularity: all data associated with a partition must be available (though not necessarily in memory or local to a computer) to perform a calculation.
+
+## Representing types as column names
 
 
 
