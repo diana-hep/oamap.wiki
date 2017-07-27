@@ -53,6 +53,35 @@ A value is a member of a given Record type if it contains all the members (with 
 
 One Record is a subtype of another Record type if (a) both are tuples and the latter has a starting subsequence of the fields of the former or (b) both are named and the latter has a subset of the name-type pairs of the former. Thus, `Record(x=float64, y=float64, z=float64)` is a subtype of `Record(x=float64, y=float64)`. This agrees with our intuition: a "cat" Record is a subtype of an "mammal" Record if "mammal" has height, weight, and furriness attributes while "cat" has these attributes and also calico, breed, and whisker length.
 
+## Runtime types
+
+Although `List(uint8)` may be interpreted as a string, this fact is not suggested by its bare type constructor. All types may therefore be labeled with runtime names and arguments. These labels do not influence its encoding as arrays— a `List(uint8)` gets decomposed into arrays in the same way regardless of whether it is meant to be a string— but they provide information about which functions the objects may be dispatched to, the traditional role of data types.
+
+The runtime name is either not present or it is a string, and the runtime arguments are an ordered sequence of strings (which may be empty).
+
+The implementation is free to interpret these strings in any way, though there are some common runtime types:
+
+   * **Named(T)** labels any type as having name "T". This allows a runtime system to distinguish Record types like "Position" and "Velocity", which may have the same _x, y, z_ fields with a different interpretation: it may be illegal to pass such a Record into some functions, or maybe it would be dispatched to different, identically named functions. Similarly, two `float64` types may be labeled "Meters" and "Feet" to avoid unit conversion errors. Nominal type-checking is sometimes useful, and this provides a mechanism to opt in without complicating the data encoding.
+   * **UTF8** labels a `List(uint8)` as variable-width Unicode, similarly for **UTF16**, **UTF16BE**, **UTF16LE**, **UTF32**, **UTF32BE**, and **UTF32LE**. An **ASCII** label is also an option, though it is contained in the UTF-8 case, because some runtime systems may not implement full Unicode semantics.
+   * **Optional** labels a `List(X)` as having no more than one element and instructs the runtime to interpret empty lists as "null" and singleton lists as the object they contain. This implements a "nullable type" or "maybe monad" for type-safe null checking.
+   * **Pointer(N)** labels an integer type as a pointer into some other List "N". "N" must be the name of a List offset array (described below), possibly in a different PLUR data structure, but accessible to the runtime system. The integers are interpreted as indexes in that List, and "dereferencing" a pointer corresponds to accessing the element at that index.
+
+Pointers have some important special cases. First, the typesystem described above does not allow for recursively defined types, such as a `Tree` Record that contains left and right `Optional(Tree)` members or a `List(Tree)` as children. This was deliberate, to minimize complexity. However, the same functionality and more is made possible by a `List(Graph)` where the `Graph` contains `Pointer(Graph)` children. The graph can even contain loops.
+
+
+
+
+
+
+## JSON representation of types
+
+Data types may have a JSON representation, and this is part of the language-agnostic specification to encourage interoperability.
+
+   * Primitive types are represented by a string denoting their data type. (In the Numpy implementation, this is the string representation of the Numpy dtype.) They may also be represented as `{"primitive": X}` where `X` is this string, to allow for additional 
+   * 
+
+
+
 
 
 
