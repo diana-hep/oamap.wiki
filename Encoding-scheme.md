@@ -1,3 +1,7 @@
-This document describes how data structures consisting of **Primitives**, **Lists**, **Unions**, and **Records** are encoded into flat arrays. It does not make reference to Python or any particular implementation, and could be repeated in other languages to share data
+This document describes how PLUR encodes **Primitives**, **Lists**, **Unions**, and **Records** as flat arrays, including the naming convention that preserves type information. It is described in a language-independent way, serving as a specification for implementing PLUR in other languages.
+
+## Typesystem
+
+asdf
 
 
