@@ -283,65 +283,67 @@ To encode a Primitive, we simply append its value to the array. If an object con
 
 ### List
 
-To encode a List, we put the cumulative sum of list lengths (including zero and the total sum) into the offset array (ends in `Lo`) and put its data (without respect for 
+To encode a List, we put the cumulative sum of List lengths (including zero and the total sum) into the offset array (code `Lo`) and put its elements in the data arrays (code `Ld`). If the outermost level is a List, as is often the case, it generates a two-element offset array:
 
+```
+[0, N]
+```
 
-
-To encode a List, we append an offset to its offset array (ends in `Lo`) before moving on to its data (ends in `Ld`). The offset is the current cumulative sum of List lengths: the first is the length of the first List, the second is the sum of the lengths of the first two Lists, and the last array entry is the sum of the lengths of all Lists.
+where `N` is the length of the whole List. Offset arrays always start with zero: the information is redundant, but it avoids excessive branching in the code used to access it.
 
 For example, a List `[3.14, 2.71, 99.9]` would be encoded as these two arrays:
 
 ```
-prefix-Lo          [3]
+prefix-Lo          [0, 3]
 prefix-Ld          [3.14, 2.71, 99.9]
 ```
 
 and a List of Lists `[[3.14, 2.71], [], [99.9]]` would be encoded as three arrays:
 
 ```
-prefix-Lo          [3]
-prefix-Ld-Lo       [2, 2, 3]
+prefix-Lo          [0, 3]
+prefix-Ld-Lo       [0, 2, 2, 3]
 prefix-Ld-Ld       [3.14, 2.71, 99.9]
 ```
 
-As with Primitives, the array corresponding to the outermost structure is a singleton: this is a feature of all generators, so there will always be at least one single-element array. Walking recursively from outermost to innermost, the last element in each `Lo` indicates how many elements are in the next set of arrays. If, for some reason, a PLUR implementation is not provided with the lengths of arrays, it can deduce them by expecting the first to have length `1`, the next to have a length given by the last element of `Lo`, etc. This could be important if memory needs to be allocated for the arrays before reading them.
+A nice feature of the offset array is that its last element tells you how large its data arrays are. If the data array is anything but another list offset (first example above), the last element (3) is the length of the data array. If the data array is another list offset (second example above), the last element (3) is one less than the next array (because it is padded with a leading zero).
 
-This structure provides random access to any List element. Suppose we want to find element `x[i][j][k]` in a `List(List(List(float64)))`:
+This feature is helpful if the system providing arrays does not advertise the array lengths before you have to allocate space to fill an array. You can determine the size of all arrays by starting at the root of the data type tree, loading each array recursively, and using its last element to learn how large the next group will be.
+
+The most important benefit of the list-offset approach is that it gives us random access to any List element, at any depth of nesting. To find element `i` in a single-depth List, we could simply jump to the data array at element `i`, but for a list of lists, we look up element `i` in the offset array and add `j` to that offset in the data array.
+
+Let's walk through an example of depth-3: we want to find element `x[i][j][k]` in a `List(List(List(float64)))`. For this example, the nested list is:
 
 ```
 [[[1.1, 2.2], [3.3]], [], [[4.4], [5.5]], [[6.6, 7.7, 8.8]], [[9.9]]]
 ```
 
-For example, `x[3]` is `[[6.6, 7.7, 8.8]]`, `x[3][0]` is `[6.6, 7.7, 8.8]`, and `x[3][0][2]` is `8.8`. The expansion of this object is:
+and we want `x[3][0][2]`. Working through this with the nested list, `x[3]` is `[[6.6, 7.7, 8.8]]`, `x[3][0]` is `[6.6, 7.7, 8.8]`, and `x[3][0][2]` is `8.8`.
+
+When converted to arrays, this value is:
 
 ```
-x-Lo               [5]
-x-Ld-Lo            [2, 2, 4, 5, 6]        # cumulative sum of sizes [2, 0, 2, 1, 1]
-x-Ld-Ld-Lo         [2, 3, 4, 5, 8, 9]     # cumulative sum of sizes [2, 1, 1, 1, 3, 1]
+x-Lo               [0, 5]
+x-Ld-Lo            [0, 2, 2, 4, 5, 6]        # cumulative sum of sizes [2, 0, 2, 1, 1]
+x-Ld-Ld-Lo         [0, 2, 3, 4, 5, 8, 9]     # cumulative sum of sizes [2, 1, 1, 1, 3, 1]
 x-Ld-Ld-Ld         [1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7, 8.8, 9.9]
 ```
 
-We start at the root `x-Lo` with an index `at := 0` (since it's a singleton). To search for subindex `i = 3`, we compute
+Starting at the root `x-Lo` with index `at == 0`, we search for subindex `i == 3` by `x-Lo[at] + i`, which is `3`.
 
-   * `at := (if at == 0 then i else x-Lo[at - 1] + i)`
+At the next level `x-Ld-Lo` with index `at == 3`, we search for subindex `j == 0` by `x-Ld-Lo[at] + j`, which is `4`.
 
-Since `at == 0` and `i == 3`, we get a new index `at := 3`. To search for subindex `j = 0`, we compute
+At the next level `x-Ld-Ld-Lo` with index `at == 4`, we search for subindex `k == 2` by `x-Ld-Ld-Lo[at] + k`, which is `7`.
 
-   * `at := (if at == 0 then j else x-Ld-Lo[at - 1] + j)`
+At the data level `x-Ld-Ld-Ld` with index `at == 7`, we just look up array index `7`, which is `8.8` as desired.
 
-Since `at == 3` and `j == 0`, we get a new index `at := x-Ld-Lo[at - 1] + j` or `4 + 0`. To search for subindex `k = 2`, we compute
+In user code, a partially dereferenced List of Lists of Lists can be represented by its `at` value and some indication that this is a List and not just an integer. The value could even be assigned as a new variable, as long as the `at` value and its identity as a List are preserved. When called with `operator[]`, we must insert code like the above to propagate to the next array.
 
-   * `at := (if at == 0 then k else x-Ld-Ld-Lo[at - 1] + k)`
+In a static programming environment like C++, a List class for every particular List (at each level of nesting) can wrap the `at` value as a single-member class and hard-code the array to lookup. When compiled, only the `at` value should be propagated through the code: it has obvious copy constructors. Thus, the abstraction of working with structured Lists is "compiled away."
 
-Since `at == 4` and `k == 2`, we get a new index `at := x-Ld-Ld-Lo[at - 1] + k` or `5 + 2`, which is `7`. Element `7` of `x-Ld-Ld-Ld` is `8.8`, as desired.
+In a dynamic programming environment like Python, the same task could be performed with a single-member class, but the abstraction doesn't "compile away." Proxy objects are allocated on the heap and passed around at runtime. To fully compile away this abstraction, we must walk through the code, type-inferring each step to maintain the identity of Lists, and inserting code to dereference where `__getitem__` would otherwise be called. This is exactly what the C++ compiler does, but in Python it must be done manually.
 
-In user code, a partially dereferenced List of Lists of Lists can be represented by its `at` value. Thus, a "List" object can be implemented as a class with one member, the `at` integer, with special methods for dereferencing, such as `operator[]`. In a static programming environment like C++, a specially-generated List class for every particular List (at each level of nesting) can hard-code the array to dereference and track only this integer. In a dynamic programming environment like Python, the same could be accomplished either with a specially-generated List class (which does not remove overhead at runtime) or by instrumenting code to track which symbols have which List type (at which level of nesting) and insert the dereferencing formula at the appropriate places. This is equivalent to a type-check and compilation pass, which is built into the C++ environment but has to be implemented manually in Python.
-
-To return the length of a List, we compute
-
-   * `length := (if at == 0 then x-Ld-Lo[0] else x-Ld-Lo[at] - x-Ld-Lo[at - 1]`
-
-The special case handling for zero is because 
+To obtain the length of a List, we compute `offset[at + 1] - offset[at]` for a particular offset array and `at` value. Iteration becomes a matter of generating `at` values in the appropriate range, so a foreach loop over objects 
 
 ### Union
 
