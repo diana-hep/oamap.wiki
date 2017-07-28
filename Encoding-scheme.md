@@ -64,7 +64,7 @@ The runtime name is either not present or it is a string, and the runtime argume
 The implementation is free to interpret these strings in any way, though there are some common runtime types:
 
    * **Named(T)** labels any type as having name "T". This allows a runtime system to distinguish Record types like "Position" and "Velocity", which may have the same _x, y, z_ fields with a different interpretation: it may be illegal to pass such a Record into some functions, or maybe it would be dispatched to different, identically named functions. Similarly, two `float64` types may be labeled "Meters" and "Feet" to avoid unit conversion errors. Nominal type-checking is sometimes useful, and this provides a mechanism to opt in without complicating the data encoding.
-   * **UTF8** labels a `List(uint8)` as variable-width Unicode, similarly for **UTF16**, **UTF16BE**, **UTF16LE**, **UTF32**, **UTF32BE**, and **UTF32LE**. An **ASCII** label is also an option, though it is contained in the UTF-8 case, because some runtime systems may not implement full Unicode semantics.
+   * **UTF8** labels a `List(uint8)` as variable-width Unicode, similarly for **UTF16**, **UTF16BE**, **UTF16LE**, **UTF32**, **UTF32BE**, and **UTF32LE**. An **ASCII** label is also an option, though it is contained in the UTF-8 case, because some runtime systems may not implement full Unicode semantics. For arbitrary-length byte arrays, use an unlabeled `List(uint8)` or name it with **Named(T)**.
    * **Optional** labels a `List(X)` as having no more than one element and instructs the runtime to interpret empty lists as "null" and singleton lists as the object they contain. This implements a "nullable type" or "maybe monad" for type-safe null checking.
    * **Pointer(N)** labels an integer type as a pointer into some other List "N". "N" must be the name of a List offset array (described below), possibly in a different PLUR data structure, but accessible to the runtime system. The integers are interpreted as indexes in that List, and "dereferencing" a pointer corresponds to accessing the element at that index.
 
@@ -114,6 +114,8 @@ All column names associated with a PLUR object start with a user-specified prefi
 
 The algorithm for assigning names starts with the prefix at the root of the data type tree and recursively walks over the data type, appending to the current name. Each append starts (by default) with a hyphen `-`, but this is configurable. The delimiter should be chosen so that it is distinct from field names and runtime names (alphanumeric plus underscores), and it should also avoid special characters in the namespace. For instance, filesystems place special meaning on `/` and MongoDB places special meaning on `.`.
 
+### Structural codes
+
 The name fragments separated by the delimiter are two-character codes, possibly followed by an alphanumeric string. The codes have the following meanings:
 
    * `Lo` list offset: indicates that there is a List at this level, and the contents of the array determine the list structure.
@@ -152,6 +154,8 @@ To decode a set of names as a type, we start by selecting all those with prefix 
    * only one `Ut`, one `Uo`, and a list of numbered `Ud` for Union possibilities,
    * a set of `R_` field names, which are taken together to be a complete Record.
 
+### Labeling codes
+
 Thus, we have reconstructed all information about a type except for any runtime name/runtime argument labels. These involve four more codes:
 
    * `T_` followed by the runtime name,
@@ -161,9 +165,66 @@ Thus, we have reconstructed all information about a type except for any runtime 
 
 The parentheses and delimiter are alphanumeric characters, rather than `(`, `)`, and `,`, to be sure that they won't conflict with constraints on characters in the namespace.
 
-The runtime name, possibly with arguments, simply prepends 
+The runtime name, possibly with arguments, simply prepends the type codes and only has the effect of labeling the type. Here are some examples, all with `"prefix"` as a prefix.
 
+A floating point value with a type named "Meters", using the **Named(T)** label:
 
+```
+prefix-T_Named-Td-Meters-Tb-float64
+```
+
+A particle with position and momentum, where "Position" and "Momentum" are (x, y, z) Records with the same structure and different names for type safety:
+
+```
+prefix-T_Named-Td-Position-Tb-R_x-float64
+prefix-T_Named-Td-Position-Tb-R_y-float64
+prefix-T_Named-Td-Position-Tb-R_z-float64
+prefix-T_Named-Td-Momentum-Tb-R_x-float64
+prefix-T_Named-Td-Momentum-Tb-R_y-float64
+prefix-T_Named-Td-Momentum-Tb-R_z-float64
+```
+
+A string encoded as UTF-8:
+
+```
+prefix-T_UTF8-Lo
+prefix-T_UTF8-Ld-uint8
+```
+
+A List of strings, all encoded as UTF-8:
+
+```
+prefix-Lo
+prefix-Ld-T_UTF8-Lo
+prefix-Ld-T_UTF8-Ld-uint8
+```
+
+A List of nullable floating point numbers:
+
+```
+prefix-Lo
+prefix-Ld-T_Optional-Lo
+prefix-Ld-T_Optional-Ld-float64
+```
+
+A list of nullable strings:
+
+```
+prefix-Lo
+prefix-Ld-T_Optional-Lo
+prefix-Ld-T_Optional-Ld-T_UTF8-Lo
+prefix-Ld-T_Optional-Ld-T_UTF8-Ld-uint8
+```
+
+A list of numbers with a pointer to the "best" one:
+
+```
+prefix-R_numbers-Lo
+prefix-R_numbers-Ld-float64
+prefix-R_best-T_Pointer-Td-prefix-R_numbers-Tb
+```
+
+Note that the argument to the pointer is `"prefix-T_numbers"`. This is the fully qualified name of the List, from which its `Lo` and `Ld` can be discovered. It necessarily includes delimiter characters within it, which is why special parenthesis and delimiter codes (`Td`, `Tl`, `Tb`) are necessary.
 
 
 
