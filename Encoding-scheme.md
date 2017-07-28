@@ -349,8 +349,8 @@ When converted to arrays, this value is:
 
 ```
 x-Lo           [0, 5]
-x-Ld-Lo        [0, 2, 2, 4, 5, 6]        # cumulative sum of sizes [2, 0, 2, 1, 1]
-x-Ld-Ld-Lo     [0, 2, 3, 4, 5, 8, 9]     # cumulative sum of sizes [2, 1, 1, 1, 3, 1]
+x-Ld-Lo        [0, 2, 2, 4, 5, 6]     # cumulative sum of sizes [2, 0, 2, 1, 1]
+x-Ld-Ld-Lo     [0, 2, 3, 4, 5, 8, 9]  # cumulative sum of sizes [2, 1, 1, 1, 3, 1]
 x-Ld-Ld-Ld     [1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7, 8.8, 9.9]
 ```
 
