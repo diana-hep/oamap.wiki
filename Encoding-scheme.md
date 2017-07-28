@@ -260,5 +260,72 @@ To load `"slim"`, we see `"events-Ld-R_muons"` and `"events-Ld-R_jets"` as new p
 
 ## Representing hierarchical data as arrays
 
+The algorithm for filling data in arrays has the same recursive structure as the algorithm for generating array names. We start with the root of the data type tree and follow specialized rules for Primitives, Lists, Unions, and Records.
+
+### Primitive
+
+To encode a Primitive, we simply append its value to the array. If an object consists of a Primitive and nothing else, it would be represented by one array containing one value.
+
+### List
+
+To encode a List, we append an offset to its offset array (ends in `Lo`) before moving on to its data (ends in `Ld`). The offset is the current cumulative sum of List lengths: the first is the length of the first List, the second is the sum of the lengths of the first two Lists, and the last array entry is the sum of the lengths of all Lists.
+
+For example, a List `[3.14, 2.71, 99.9]` would be encoded as these two arrays:
+
+```
+prefix-Lo          [3]
+prefix-Ld          [3.14, 2.71, 99.9]
+```
+
+and a List of Lists `[[3.14, 2.71], [], [99.9]]` would be encoded as three arrays:
+
+```
+prefix-Lo          [3]
+prefix-Ld-Lo       [2, 2, 3]
+prefix-Ld-Ld       [3.14, 2.71, 99.9]
+```
+
+As with Primitives, the array corresponding to the outermost structure is a singleton: this is a feature of all generators, so there will always be at least one single-element array. Walking recursively from outermost to innermost, the last element in each `Lo` indicates how many elements are in the next set of arrays. If, for some reason, a PLUR implementation is not provided with the lengths of arrays, it can deduce them by expecting the first to have length `1`, the next to have a length given by the last element of `Lo`, etc. This could be important if memory needs to be allocated for the arrays before reading them.
+
+This structure provides random access to any List element. Suppose we want to find element `x[i][j][k]` in a `List(List(List(float64)))`:
+
+```
+[[[1.1, 2.2], [3.3]], [], [[4.4], [5.5]], [[6.6, 7.7, 8.8]], [[9.9]]]
+```
+
+For example, `x[3]` is `[[6.6, 7.7, 8.8]]`, `x[3][0]` is `[6.6, 7.7, 8.8]`, and `x[3][0][2]` is `8.8`. The expansion of this object is:
+
+```
+x-Lo               [5]
+x-Ld-Lo            [2, 2, 4, 5, 6]        # cumulative sum of sizes [2, 0, 2, 1, 1]
+x-Ld-Ld-Lo         [2, 3, 4, 5, 8, 9]     # cumulative sum of sizes [2, 1, 1, 1, 3, 1]
+x-Ld-Ld-Ld         [1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7, 8.8, 9.9]
+```
+
+We start at the root `x-Lo` with an index `at := 0` (since it's a singleton). To search for subindex `i = 3`, we compute
+
+   * `at := (if at == 0 then i else x-Lo[at - 1] + i)`
+
+Since `at == 0` and `i == 3`, we get a new index `at := 3`. To search for subindex `j = 0`, we compute
+
+   * `at := (if at == 0 then j else x-Ld-Lo[at - 1] + j)`
+
+Since `at == 3` and `j == 0`, we get a new index `at := x-Ld-Lo[at - 1] + j` or `4 + 0`. To search for subindex `k = 2`, we compute
+
+   * `at := (if at == 0 then k else x-Ld-Ld-Lo[at - 1] + k)`
+
+Since `at == 4` and `k == 2`, we get a new index `at := x-Ld-Ld-Lo[at - 1] + k` or `5 + 2`, which is `7`. Element `7` of `x-Ld-Ld-Ld` is `8.8`, as desired.
+
+In user code, a partially dereferenced List of Lists of Lists can be represented by its `at` value. Thus, a "List" object can be implemented as a class with one member, the `at` integer, with special methods for dereferencing, such as `operator[]`. In a static programming environment like C++, a specially-generated List class for every particular List (at each level of nesting) can hard-code the array to dereference and track only this integer. In a dynamic programming environment like Python, the same could be accomplished either with a specially-generated List class (which does not remove overhead at runtime) or by instrumenting code to track which symbols have which List type (at which level of nesting) and insert the dereferencing formula at the appropriate places. This is equivalent to a type-check and compilation pass, which is built into the C++ environment but has to be implemented manually in Python.
+
+To return the length of a List, we compute
+
+   * `length := (if at == 0 then x-Ld-Lo[0] else x-Ld-Lo[at] - x-Ld-Lo[at - 1]`
+
+The special case handling for zero is because 
+
+### Union
+
+**To encode a Union,** 
 
 
