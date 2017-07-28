@@ -343,10 +343,15 @@ In a static programming environment like C++, a List class for every particular 
 
 In a dynamic programming environment like Python, the same task could be performed with a single-member class, but the abstraction doesn't "compile away." Proxy objects are allocated on the heap and passed around at runtime. To fully compile away this abstraction, we must walk through the code, type-inferring each step to maintain the identity of Lists, and inserting code to dereference where `__getitem__` would otherwise be called. This is exactly what the C++ compiler does, but in Python it must be done manually.
 
-To obtain the length of a List, we compute `offset[at + 1] - offset[at]` for a particular offset array and `at` value. Iteration becomes a matter of generating `at` values in the appropriate range, so a foreach loop over objects 
+To obtain the length of a List, we compute `offset[at + 1] - offset[at]` for a particular offset array and `at` value. Iteration becomes a matter of generating `at` values in the appropriate range, so a foreach loop over objects gets translated into a simple for loop over integers.
 
 ### Union
 
-**To encode a Union,** 
+To encode a Union, 
+
+### Record
+
+To encode a Record, 
+
 
 
