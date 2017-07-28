@@ -4,27 +4,27 @@ This document describes how **PLUR** encodes **Primitives**, **Lists**, **Unions
 
 ## Table of contents
 
-   1. #description-of-plur-types
-      1. #fundamental-generators
-         1. #primitive
-         2. #list
-         3. #union
-         4. #record
-      2. #runtime-types
-      3. #json-representation-of-types
-   2. #representation-of-plur-data
-      1. #terminology
-      2. #representing-types-as-column-names
-         1. #structural-codes
-         2. #labeling-codes
-      3. #representing-hierarchical-data-as-arrays
-         1. #primitive-1
-         2. #list-1
-         3. #union-1
-         4. #record-1
-   3. #miscellaneous-implementation-issues
-      1. #packing-and-compressing-arrays
-      2. #streaming-through-large-lists
+   1. [Description of PLUR types](#description-of-plur-types)
+      1. [Fundamental generators](#fundamental-generators)
+         1. [Primitive](#primitive)
+         2. [List](#list)
+         3. [Union](#union)
+         4. [Record](#record)
+      2. [Runtime types](#runtime-types)
+      3. [JSON representation of types](#json-representation-of-types)
+   2. [Representation of PLUR data](#representation-of-plur-data)
+      1. [Terminology](#terminology)
+      2. [Representing types as column names](#representing-types-as-column-names)
+         1. [Structural codes](#structural-codes)
+         2. [Labeling codes](#labeling-codes)
+      3. [Representing hierarchical data as arrays](#representing-hierarchical-data-as-arrays)
+         1. [Primitive](#primitive-1)
+         2. [List](#list-1)
+         3. [Union](#union-1)
+         4. [Record](#record-1)
+   3. [Miscellaneous implementation issues](#miscellaneous-implementation-issues)
+      1. [Packing and compressing arrays](#packing-and-compressing-arrays)
+      2. [Streaming through large lists](#streaming-through-large-lists)
 
 # Description of PLUR types
 
