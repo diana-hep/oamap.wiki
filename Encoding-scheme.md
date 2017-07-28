@@ -319,16 +319,16 @@ where `N` is the length of the whole List. Offset arrays always start with zero:
 For example, a List `[3.14, 2.71, 99.9]` would be encoded as these two arrays:
 
 ```
-prefix-Lo      [0, 3]
-prefix-Ld      [3.14, 2.71, 99.9]
+prefix-Lo     [0, 3]
+prefix-Ld     [3.14, 2.71, 99.9]
 ```
 
 and a List of Lists `[[3.14, 2.71], [], [99.9]]` would be encoded as three arrays:
 
 ```
-prefix-Lo      [0, 3]
-prefix-Ld-Lo   [0, 2, 2, 3]
-prefix-Ld-Ld   [3.14, 2.71, 99.9]
+prefix-Lo     [0, 3]
+prefix-Ld-Lo  [0, 2, 2, 3]
+prefix-Ld-Ld  [3.14, 2.71, 99.9]
 ```
 
 A nice feature of the offset array is that its last element tells you how large its data arrays are. If the data array is anything but another list offset (first example above), the last element (3) is the length of the data array. If the data array is another list offset (second example above), the last element (3) is one less than the next array (because it is padded with a leading zero).
@@ -348,10 +348,10 @@ and we want `x[3][0][2]`. Working through this with the nested list, `x[3]` is `
 When converted to arrays, this value is:
 
 ```
-x-Lo           [0, 5]
-x-Ld-Lo        [0, 2, 2, 4, 5, 6]     # cumulative sum of sizes [2, 0, 2, 1, 1]
-x-Ld-Ld-Lo     [0, 2, 3, 4, 5, 8, 9]  # cumulative sum of sizes [2, 1, 1, 1, 3, 1]
-x-Ld-Ld-Ld     [1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7, 8.8, 9.9]
+x-Lo          [0, 5]
+x-Ld-Lo       [0, 2, 2, 4, 5, 6]     # cumulative sum of sizes [2, 0, 2, 1, 1]
+x-Ld-Ld-Lo    [0, 2, 3, 4, 5, 8, 9]  # cumulative sum of sizes [2, 1, 1, 1, 3, 1]
+x-Ld-Ld-Ld    [1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7, 8.8, 9.9]
 ```
 
 Starting at the root `x-Lo` with index `at == 0`, we search for subindex `i == 3` by `x-Lo[at] + i`, which is `3`.
