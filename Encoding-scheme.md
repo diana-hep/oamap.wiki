@@ -66,11 +66,13 @@ The implementation is free to interpret these strings in any way, though there a
    * **Named(T)** labels any type as having name "T". This allows a runtime system to distinguish Record types like "Position" and "Velocity", which may have the same _x, y, z_ fields with a different interpretation: it may be illegal to pass such a Record into some functions, or maybe it would be dispatched to different, identically named functions. Similarly, two `float64` types may be labeled "Meters" and "Feet" to avoid unit conversion errors. Nominal type-checking is sometimes useful, and this provides a mechanism to opt in without complicating the data encoding.
    * **UTF8** labels a `List(uint8)` as variable-width Unicode, similarly for **UTF16**, **UTF16BE**, **UTF16LE**, **UTF32**, **UTF32BE**, and **UTF32LE**. An **ASCII** label is also an option, though it is contained in the UTF-8 case, because some runtime systems may not implement full Unicode semantics. For arbitrary-length byte arrays, use an unlabeled `List(uint8)` or name it with **Named(T)**.
    * **Optional** labels a `List(X)` as having no more than one element and instructs the runtime to interpret empty lists as "null" and singleton lists as the object they contain. This implements a "nullable type" or "maybe monad" for type-safe null checking.
-   * **Pointer(N)** labels an integer type as a pointer into some other List "N". "N" must be the name of a List offset array (described below), possibly in a different PLUR data structure, but accessible to the runtime system. The integers are interpreted as indexes in that List, and "dereferencing" a pointer corresponds to accessing the element at that index.
+   * **Pointer(N)** labels an integer type as a pointer into some other List "N". "N" must be the name of a List offset array (described below), possibly in a different PLUR data structure, but accessible to the runtime system. The integers are interpreted as indexes in that List, and "dereferencing" a pointer corresponds to accessing the element at that index. Indexes that don't exist in a List should be interpreted as "null" in the same sense as **Optional**, which should have the same or a similar interface so that type-safe null checking and type-safe pointer dereferencing work the same way.
 
-Pointers have some important special cases. First, the typesystem described above does not allow for recursively defined types, such as a `Tree` Record that contains left and right `Optional(Tree)` members or a `List(Tree)` as children. This was deliberate, to minimize complexity. However, the same functionality and more is made possible by a `List(Graph)` where the `Graph` contains `Pointer(Graph)` children. The graph can even contain loops. Pointer dereferencing should be implemented with an explicit function (or `operator*` in C++) to avoid triggering infinite loops or dangling pointers without the user's help.
+Pointers have some important special cases. First, the typesystem described above does not allow for recursively defined types, such as a `Tree` Record that contains left and right `Optional(Tree)` members or a `List(Tree)` as children. This was deliberate, to minimize complexity. However, the same functionality and more is made possible by a `List(Graph)` where the `Graph` contains `Pointer(Graph)` children. The graph can even contain loops.
 
 Another important application of pointers is to represent entries selected from a large `List`. In particle physics, this is known as an "event list," since the selection is usually from an enormous List of physics events. Selecting a subset of events is an important operation, and saving the result as a `List(Pointer("events-Lo"))`, rather than as a copy of all of the original dataset's attributes saves space and delays the decision about which attributes are worth saving. Furthermore, event lists may be produced by indexed databases, accelerating select/process jobs with a database operation followed by a sequential scan on its results.
+
+Pointers and Optional having the same interface has another advantage: event lists made with pointers are equivalent to event masks made with Optional. Both represent the same concept— a subset of entries in a List— but event lists are compacted sets of indexes while event masks are zeros and ones indicating membership. Event lists are smaller for deeper cuts (more entries eliminated) while event masks are smaller for shallower cuts, if packed or compressed.
 
 Given their importance, pointers could have been elevated to the level of a fundamental generator ("PLURP"?), except that they are conveniently represented by primitive integers.
 
@@ -87,8 +89,7 @@ JSON objects representing each type may additionally specify:
 
    * `"rtname": <string>` to label the type with a runtime name.
    * `"rtargs": [<strings>...]` to label the type with runtime arguments.
-   * `"column": <string>` to override the default column association for this type.
-   * Union types additionally have `"column2": <string>` because they require two columns (described below).
+   * `"column": <string>` or `"column": [<string>, <string>]` to override the default column association for this type. Union types have two columns (tag and offset, in that order), while the others have only one.
    * Any unrecognized key-value pairs are not an error.
 
 # Representation of PLUR data
@@ -347,7 +348,11 @@ To obtain the length of a List, we compute `offset[at + 1] - offset[at]` for a p
 
 ### Union
 
-To encode a Union, 
+To encode a Union, we need to tag each value as one of several types and indicate where it can be found in the data arrays. The tags go in the `Ut` array: if a particular instance matches the i<sup>th</sup> possible type, the `Ut` array is filled with `i`.
+
+For each Union instance, only one of the possibilities is filled, so each of the `Ud0`, `Ud1`, etc. arrays will be shorter than the `Ut` array. To look up a `UdN` object corresponding to a particular tag, an offset index is placed in the `Uo` array. The `Ut` and `Uo` arrays are aligned. Each offset value in the `Uo` array may correspond to a different `Ud` array, so offsets do not necessarily increase monotonically, as they do in `Lo`.
+
+Unpacking a Union should not require any user-visible interface. The code to pick the right union instance can be inserted into the List dereferencing, Record attribute extraction, etc.
 
 ### Record
 
