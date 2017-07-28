@@ -116,43 +116,58 @@ The algorithm for assigning names starts with the prefix at the root of the data
 
 ### Structural codes
 
-The name fragments separated by the delimiter are two-character codes, possibly followed by an alphanumeric string. The codes have the following meanings:
+The name fragments separated by the delimiter are two-character codes, possibly followed by an alphanumeric string. At a given level (number of delimited name fragments after the prefix), the following rules apply:
 
-   * `Lo` list offset: indicates that there is a List at this level, and the contents of the array determine the list structure.
-   * `Ld` list data: contents associated with the List at this level. One `Lo` is always accompanied by one `Ld`.
-   * `Ut` union tag: indicates that there is a Union at this level, and the contents of the array are tags specifying the types of objects in the data.
-   * `Uo` union offset: offsets associated with the Union at this level.
-   * `Ud` union data, followed by a number, starting with zero (e.g. `Ud0`, Ud1`, etc.). One `Ut` is always accompanied by one `Uo` and one of each `UdN` for all N possibilities in the Union.
-   * `R_` record field, followed by the field name (which may be integers starting with one for anonymous tuples). There is always a complete set of `R_` columns for all fields in the Record.
+   * Primitives have no special code and only one array. If the entire PLUR object consists of a primitive, there will be only one column whose name is just the prefix.
+   * Lists have an offset column `Lo` and data columns starting with an `Ld` name fragment.
+   * Unions have a tag column `Ut`, an offset column `Uo`, and data columns for each possible type in `Ud0`, `Ud1`, `Ud2`, etc.
+   * Records have columns for each field, starting with `R_`. For instance, a record with field names `one`, `two`, `three` generates name fragments `R_one`, `R_two`, `R_three`. Anonymous tuples have implicit names `R_1`, `R_2`, etc.
 
-Here is an example: suppose that we have an object of type
+Here are some examples of combining name fragments, all starting with prefix `"prefix"`.
 
-```
-List(
-  Record(
-    pileup=int32,
-    muons=List(Record(pt: float64, eta: float64))
-  ))
-```
-
-that we encode in a namespace with prefix `"events"`. The complete set of names is
+List of floating point values `List(float64)`:
 
 ```
-events-Lo
-events-Ld-R_pileup
-events-Ld-R_muons-Lo
-events-Ld-R_muons-Ld-R_pt
-events-Ld-R-muons-Ld-R_eta
+prefix-Lo               # list offsets
+prefix-Ld               # floating point numbers
 ```
 
-because the algorithm starts at the root of the tree with name `"events"`, adds `-Lo` for the first list and `-Ld` to all subsequent steps. The next level is a Record, so `-R_pileup` and `-R_muons` are generated. The first of these is a primitive type, so it's done. The second of these is another list, so we get `-Lo` for the list offset and `-Ld` for all subsequent steps, which are `-R_pt` and `-R_eta` primitives.
+Record with three fields `Record(one=int32, two=float64, three=List(float64))`:
 
-To decode a set of names as a type, we start by selecting all those with prefix `"events"`, and look for the first complete set of codes. There may be
+```
+prefix-R_one            # integers
+prefix-R_two            # floating point numbers
+prefix-R_three-Lo       # list offsets
+prefix-R_three-Ld       # list values
+```
 
-   * no codes, only one array, and thus it is a Primitive,
-   * only one `Lo` and one `Ld`, and thus it is a List,
-   * only one `Ut`, one `Uo`, and a list of numbered `Ud` for Union possibilities,
-   * a set of `R_` field names, which are taken together to be a complete Record.
+Union of a number and a tuple `Union(float64, Record(boolean, int32))`:
+
+```
+prefix-Ut               # union tags (integers)
+prefix-Uo               # union offsets
+prefix-Ud0              # floating point numbers
+prefix-Ud1-R_1          # booleans
+prefix-Ud1-R_2          # integers
+```
+
+List of the above `List(Union(float64, Record(boolean, int32)))`:
+
+```
+prefix-Lo               # list offsets
+prefix-Ld-Ut            # union tags (integers)
+prefix-Ld-Uo            # union offsets
+prefix-Ld-Ud0           # floating point numbers
+prefix-Ld-Ud1-R_1       # booleans
+prefix-Ld-Ud1-R_2       # integers
+```
+
+To decode a set of names as a type, we start by filtering all but the names that start with the given prefix and look for the first complete set of name fragments.
+
+   * If we find no name fragments and only one column, it is a Primitive.
+   * If we find exactly one `Lo` and some `Ld` columns, it is a List. Recurse on just the `Ld` columns.
+   * If we find exactly one `Ut`, exactly one `Uo`, and some columns for each `Ud0`, `Ud1`, etc., it is a Union. Recurse on each `UdN` set separately.
+   * If we find a set of codes that start with `R_`, they are the fields of a Record. Recurse on each field name separately.
 
 ### Labeling codes
 
@@ -267,6 +282,10 @@ The algorithm for filling data in arrays has the same recursive structure as the
 To encode a Primitive, we simply append its value to the array. If an object consists of a Primitive and nothing else, it would be represented by one array containing one value.
 
 ### List
+
+To encode a List, we put the cumulative sum of list lengths (including zero and the total sum) into the offset array (ends in `Lo`) and put its data (without respect for 
+
+
 
 To encode a List, we append an offset to its offset array (ends in `Lo`) before moving on to its data (ends in `Ld`). The offset is the current cumulative sum of List lengths: the first is the length of the first List, the second is the sum of the lengths of the first two Lists, and the last array entry is the sum of the lengths of all Lists.
 
