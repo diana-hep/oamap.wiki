@@ -95,7 +95,7 @@ JSON objects representing each type may additionally specify:
 
 ## Terminology
 
-Now that data types and their values have been defined, we describe their translation into columns. We distinguish between columns and arrays as:
+Now that data types and their values have been defined, we describe their translation into columns and arrays. We distinguish between columns and arrays as:
 
    * **column:** name and bit width/numeric interpretation (e.g. Numpy's dtype),
    * **array:** length and numerical data (always one-dimensional).
@@ -104,34 +104,64 @@ Thus, the columns are (small) metadata, sufficient for determining data types, a
 
 A set of columns that together describe a single PLUR type is called a dataset description.
 
-A set of arrays that together describe a single PLUR object is called a dataset partition. If (and only if) an object has type List, it may be made of many partitions. Those numbered partitions together comprise the full dataset. A partition is the smallest unit of dataset granularity: all data associated with a partition must be available (though not necessarily in memory or local to a computer) to perform a calculation.
+A set of arrays that together describe a single PLUR object is called a dataset. If (and only if) this object has type List, it may be split into partitions, numbered sublists that together describe a very large list (which might not fit on any one computer). A dataset (non-List) or dataset partition (List) is the smallest unit of data granularity: all data associated with elements in the dataset or partition must be available to perform a calculation. ("Available" doesn't necessarily mean in memory or local to a computer, but the calculation will not complete until all associated data are acquired somehow.) If there are no loop-carried dependencies, calculations on the partitions can be performed in parallel.
 
 ## Representing types as column names
 
 Data types can be encoded, losslessly, in the names of the arrays themselves. This is for flexibility: one does not need to track metadata in addition to the named arrays themselves. For instance, one user can save a collection of objects in a simple `.npz` file, e-mail the file to another user, and the latter can explore the data without any more information.
 
-All column names associated with a PLUR object start with a given prefix. It is the user's responsibility to ensure that this prefix carves out an otherwise unused region of namespace. If the namespace is a filesystem, an absolute path to a new directory ending in `/` would be sufficient.
+All column names associated with a PLUR object start with a user-specified prefix. It is the user's responsibility to ensure that this prefix carves out an otherwise unused region of the namespace. If the namespace is a filesystem, an absolute path to a new directory ending in `/` would be sufficient.
 
-The algorithm for assigning names starts with the prefix at the root of the data type tree and recursively walks over the data type, appending to the current name. Each append starts (by default) with a hyphen `-`, but this is configurable. The delimiter should be chosen so that it is distinct from field names and runtime names (alphanumeric plus underscores), and it should also avoid special characters in the namespace. For instance, filesystems place special meaning on `/` or `\` and MongoDB places special meaning on `.`.
+The algorithm for assigning names starts with the prefix at the root of the data type tree and recursively walks over the data type, appending to the current name. Each append starts (by default) with a hyphen `-`, but this is configurable. The delimiter should be chosen so that it is distinct from field names and runtime names (alphanumeric plus underscores), and it should also avoid special characters in the namespace. For instance, filesystems place special meaning on `/` and MongoDB places special meaning on `.`.
 
-The four generators are handled in the following ways.
+The name fragments separated by the delimiter are two-character codes, possibly followed by an alphanumeric string. The codes have the following meanings:
 
-### Primitive
+   * `Lo` list offset: indicates that there is a List at this level, and the contents of the array determine the list structure.
+   * `Ld` list data: contents associated with the List at this level. One `Lo` is always accompanied by one `Ld`.
+   * `Ut` union tag: indicates that there is a Union at this level, and the contents of the array are tags specifying the types of objects in the data.
+   * `Uo` union offset: offsets associated with the Union at this level.
+   * `Ud` union data, followed by a number, starting with zero (e.g. `Ud0`, Ud1`, etc.). One `Ut` is always accompanied by one `Uo` and one of each `UdN` for all N possibilities in the Union.
+   * `R_` record field, followed by the field name (which may be integers starting with one for anonymous tuples). There is always a complete set of `R_` columns for all fields in the Record.
 
-Nothing is appended to the name, it is taken as-is. An object consisting of nothing but a primitive would have exactly the same name as the prefix, but deeply nested primitives would have longer names.
+Here is an example: suppose that we have an object of type
 
-### List
+```
+List(
+  Record(
+    pileup=int32,
+    muons=List(Record(pt: float64, eta: float64))
+  ))
+```
 
-Appends the name with `-Lo` to store an offsets array for the List (described in more detail below). Recurses into the contained type with `-Ld` appended to the name, for the data.
+that we encode in a namespace with prefix `"events"`. The complete set of names is
 
-### Union
+```
+events-Lo
+events-Ld-R_pileup
+events-Ld-R_muons-Lo
+events-Ld-R_muons-Ld-R_pt
+events-Ld-R-muons-Ld-R_eta
+```
 
-Appends the name with `-Ut` to store a tag array and `-Uo` to store an offsets array. Recurses into its sorted type parameters with `-Ud0`, `-Ud1`, etc. for each possible type.
+because the algorithm starts at the root of the tree with name `"events"`, adds `-Lo` for the first list and `-Ld` to all subsequent steps. The next level is a Record, so `-R_pileup` and `-R_muons` are generated. The first of these is a primitive type, so it's done. The second of these is another list, so we get `-Lo` for the list offset and `-Ld` for all subsequent steps, which are `-R_pt` and `-R_eta` primitives.
 
-### Record
+To decode a set of names as a type, we start by selecting all those with prefix `"events"`, and look for the first complete set of codes. There may be
 
+   * no codes, only one array, and thus it is a Primitive,
+   * only one `Lo` and one `Ld`, and thus it is a List,
+   * only one `Ut`, one `Uo`, and a list of numbered `Ud` for Union possibilities,
+   * a set of `R_` field names, which are taken together to be a complete Record.
 
+Thus, we have reconstructed all information about a type except for any runtime name/runtime argument labels. These involve four more codes:
 
+   * `T_` followed by the runtime name,
+   * `Td` as an "opening parenthesis" on runtime arguments,
+   * `Tb` as a "closing parenthesis" on runtime arguments (`d` and `b` are visually symmetric),
+   * `Tl` as a delimiter between runtime arguments (`l` visually looks like a vertical bar).
+
+The parentheses and delimiter are alphanumeric characters, rather than `(`, `)`, and `,`, to be sure that they won't conflict with constraints on characters in the namespace.
+
+The runtime name, possibly with arguments, simply prepends 
 
 
 
