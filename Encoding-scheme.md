@@ -2,6 +2,30 @@
 
 This document describes how **PLUR** encodes **Primitives**, **Lists**, **Unions**, and **Records** as flat arrays, including the naming convention that preserves type information. It is described in a language-independent way, serving as a specification for implementing PLUR in other languages.
 
+## Table of contents
+
+   1. #description-of-plur-types
+      1. #fundamental-generators
+         1. #primitive
+         2. #list
+         3. #union
+         4. #record
+      2. #runtime-types
+      3. #json-representation-of-types
+   2. #representation-of-plur-data
+      1. #terminology
+      2. #representing-types-as-column-names
+         1. #structural-codes
+         2. #labeling-codes
+      3. #representing-hierarchical-data-as-arrays
+         1. #primitive-1
+         2. #list-1
+         3. #union-1
+         4. #record-1
+   3. #miscellaneous-implementation-issues
+      1. #packing-and-compressing-arrays
+      2. #streaming-through-large-lists
+
 # Description of PLUR types
 
 ## Fundamental generators
