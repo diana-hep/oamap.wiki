@@ -226,5 +226,39 @@ prefix-R_best-T_Pointer-Td-prefix-R_numbers-Tb
 
 Note that the argument to the pointer is `"prefix-T_numbers"`. This is the fully qualified name of the List, from which its `Lo` and `Ld` can be discovered. It necessarily includes delimiter characters within it, which is why special parenthesis and delimiter codes (`Td`, `Tl`, `Tb`) are necessary.
 
+The target of the pointer could even be a different object with a different prefix. When determining which columns are necessary for a calculation, we have to follow the pointer targets and all of their dependencies. This is how event lists work: an event list is a dataset consisting of exactly two columns: a List of pointers into another List-based dataset.
+
+For instance, if we have a dataset called `"events"`,
+
+```
+events-Lo
+events-Ld-R_muons-...
+events-Ld-R_jets-...
+...
+```
+
+A selection on this dataset called `"skim"` would have these columns:
+
+```
+skim-Lo
+skim-Ld-T_Pointer-Td-events-Tb
+```
+
+A calculation on `"skim"` would have to also get columns under the `"event"` prefix (if used) to proceed.
+
+The same mechanism can be used to select particles within an event. For instance, `"slim"` takes a subset of muons and jets like this:
+
+```
+slim-Lo
+slim-Ld-R_muons-Lo
+slim-Ld-R_muons-Ld-T_Pointer-Td-events-Ld-R_muons-Tb
+slim-Ld-R_jets-Lo
+slim-Ld-R_jets-Ld-T_Pointer-Td-events-Ld-R_jets-Tb
+```
+
+To load `"slim"`, we see `"events-Ld-R_muons"` and `"events-Ld-R_jets"` as new prefixes and resolve their types using the standard algorithm.
+
+## Representing hierarchical data as arrays
+
 
 
