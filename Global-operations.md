@@ -20,27 +20,47 @@ The following operations scale only with the size of the schema— they do not e
 
 ### fieldname(data, path, newname)
 
-Change the name of a field in a record
+### recordname(data, path, newname)
+
+### project(data, path)
+
+### keep(data, *paths)
+
+### drop(data, *paths)
+
+### split(data, *paths)
 
 ## B. Operations that only need to read array data
 
 The following operations scale with the size of the schema and the read time of the few arrays they need to read.
 
+### merge(data, container, *paths)
+
 ## C. Operations that also need to write array data
 
 The following operations scale with the size of the schema and the read and write times of the few arrays involved.
+
+### mask(data, path, low, high=None)
+
+### flatten(data, at="")
 
 ## D. Functionals: operations that depend on user-defined functions
 
 The following operations scale with the size of the schema, the read time of all the arrays required by the user-defined function, and the compute time of the user-defined function.
 
+### filter(data, fcn, args=(), at="", numba=True)
 
+### define(data, fieldname, fcn, args=(), at="", fieldtype=oamap.schema.Primitive(numpy.float64), numba=True)
 
 # 2. Operations that return non-linked, non-OAMap data
 
 The following operations export data from the OAMap schema in highly reduced forms (so that they can be easily downloaded, unlike the original OAMap data).
 
+### map(data, fcn, args=(), at="", names=None, numba=True)
 
+
+
+### reduce(data, tally, fcn, args=(), at="", numba=True)
 
 
 
