@@ -99,6 +99,8 @@ define(data, fieldname, fcn, args=(), at="",
 
 Adds a field `fieldname` at path `at` by applying `fcn` function with possible `args` arguments to every object at path `at`. The return type of `fcn` must be `fieldtype`. The `numba` option has the same meaning as above.
 
+Example of defining a new event attribute:
+
 ```python
 >>> data = (List(Record({"muons":
 ...     List(Record({"pt": "float64", "eta": "float64", "phi": "float64"}))}))
@@ -126,6 +128,11 @@ Adds a field `fieldname` at path `at` by applying `fcn` function with possible `
 3
 >>> project(new, "nummuons")
 [3, 0, 2]
+```
+
+Example of defining a new particle attribute:
+
+```python
 >>> from math import sinh
 >>> new2 = define(
 ...     data,
@@ -134,6 +141,8 @@ Adds a field `fieldname` at path `at` by applying `fcn` function with possible `
 ...     at="muons")
 >>> new2
 [<Record at index 0>, <Record at index 1>, <Record at index 2>]
+>>> new2[0].muons[0].pz
+97.59408888782299
 >>> project(new2, "muons/pz")
 [[97.59408888782299, 97.59408888782299, 97.59408888782299],
  [],
