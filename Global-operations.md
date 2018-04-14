@@ -6,17 +6,41 @@ There are two major categories of these operations: (1) those that transform OAM
 
 Within the first category, there are: (A) metadata-only operations, which scale only with the size of the schema— they don't even need to look at any array data, (B) operations that need to read array data to check validity, but do not need to write array data, (C) operations that produce new arrays that must be written somewhere, and (D) operations that additionally require a user-defined function (functionals). Only type (D) requires just-in-time compilation.
 
-Most of these operations must be applied to an entire OAMap dataset (large object, usually a list) but modify only a substructure. To identify this substructure, we use "paths," strings that identify record fields within record fields using a directory like syntax (`/`). In our Python implementation, we use the `glob` library, which allows wildcards (`*` and `?`) for multiple matches (if applicable). This syntax ignores distinctions between, for example, records of records and records of lists of records, but the wrong choice is not allowed by the operations described below and forcing users to make such distinctions, rather than deducing them from context (the choice that would not be erroneous), would likely only annoy the users.
+Most of these operations must be applied to an entire OAMap dataset (large object, usually a list) but modify only a substructure. To identify this substructure, we use "paths," strings that identify record fields within record fields using a directory-like syntax (`/`). In our Python implementation, we use the `glob` library, which allows wildcards (`*` and `?`) for multiple matches (if applicable). This syntax ignores distinctions between, for example, records of records and records of lists of records, but the wrong choice is not allowed by the operations described below and forcing users to make such distinctions, rather than deducing them from context (the choice that would not be erroneous), would likely only annoy the users.
 
 # 1. Operations that transform datasets into datasets
 
+The following operations allow the user to define new datasets, possibly on a remote server without downloading. New and old datasets can share a substantial fraction of their data by linking, rather than copying, dramatically reducing the storage cost associated with customizing data.
+
+In all cases, the old datasets remain available and unchanged after the operation— these are functional transformations of immutable values.
+
 ## A. Metadata-only operations
 
-Some operations scale only with the size of the schema— they do not even need to read the data.
+The following operations scale only with the size of the schema— they do not even need to read the data.
 
 ### fieldname(data, path, newname)
 
 Change the name of a field in a record
+
+## B. Operations that only need to read array data
+
+The following operations scale with the size of the schema and the read time of the few arrays they need to read.
+
+## C. Operations that also need to write array data
+
+The following operations scale with the size of the schema and the read and write times of the few arrays involved.
+
+## D. Functionals: operations that depend on user-defined functions
+
+The following operations scale with the size of the schema, the read time of all the arrays required by the user-defined function, and the compute time of the user-defined function.
+
+
+
+# 2. Operations that return non-linked, non-OAMap data
+
+The following operations export data from the OAMap schema in highly reduced forms (so that they can be easily downloaded, unlike the original OAMap data).
+
+
 
 
 
