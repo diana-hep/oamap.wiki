@@ -90,6 +90,43 @@ The following operations scale with the size of the schema, the read time of all
 filter(data, fcn, args=(), at="", numba=True)
 ```
 
+Example of filtering events:
+
+```python
+>>> data = (List(Record({"muons":
+...     List(Record({"pt": "float64", "charge": "int8"}))}))
+...     .fromdata([
+...         {"muons": [
+...             {"pt": 1.1, "charge":  1},
+...             {"pt": 2.2, "charge": -1},
+...             {"pt": 3.3, "charge":  1},
+...         ]},
+...         {"muons": [
+...         ]},
+...         {"muons": [
+...             {"pt": 4.4, "charge": -1},
+...             {"pt": 5.5, "charge": -1},
+...         ]},
+...     ]))
+>>> data
+[<Record at index 0>, <Record at index 1>, <Record at index 2>]
+>>> project(data, "muons")
+[[<Record at index 0>, <Record at index 1>, <Record at index 2>],
+ [],
+ [<Record at index 3>, <Record at index 4>]]
+>>> new = filter(
+...     data,
+...     lambda event: len(event.muons) > 0)
+>>> new
+[<Record at index 0>, <Record at index 2>]
+>>> project(new, "muons")
+[[<Record at index 0>, <Record at index 1>, <Record at index 2>],
+ [<Record at index 3>, <Record at index 4>]]
+```
+
+
+
+
 ### define
 
 ```python
