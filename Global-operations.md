@@ -93,7 +93,8 @@ filter(data, fcn, args=(), at="", numba=True)
 ### define
 
 ```python
-define(data, fieldname, fcn, args=(), at="", fieldtype=Primitive(float),numba=True)
+define(data, fieldname, fcn, args=(), at="",
+                              fieldtype=Primitive(numpy.float), numba=True)
 ```
 
 Adds a field `fieldname` at path `at` by applying `fcn` function with possible `args` arguments to every object at path `at`. The return type of `fcn` must be `fieldtype`. The `numba` option has the same meaning as above.
@@ -125,6 +126,18 @@ Adds a field `fieldname` at path `at` by applying `fcn` function with possible `
 3
 >>> project(new, "nummuons")
 [3, 0, 2]
+>>> from math import sinh
+>>> new2 = define(
+...     data,
+...     "pz",
+...     lambda muon: muon.pt * sinh(muon.eta),
+...     at="muons")
+>>> new2
+[<Record at index 0>, <Record at index 1>, <Record at index 2>]
+>>> project(new2, "muons/pz")
+[[97.59408888782299, 97.59408888782299, 97.59408888782299],
+ [],
+ [97.59408888782299, 97.59408888782299]]
 ```
 
 # 2. Operations that return non-linked, non-OAMap data
