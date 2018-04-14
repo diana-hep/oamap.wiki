@@ -93,7 +93,7 @@ filter(data, fcn, args=(), at="", numba=True)
 ### define
 
 ```python
-define(data, fieldname, fcn, args=(), at="", fieldtype=Primitive("float"), numba=True)
+define(data, fieldname, fcn, args=(), at="", fieldtype=Primitive(float), numba=True)
 ```
 
 # 2. Operations that return non-linked, non-OAMap data
@@ -106,14 +106,32 @@ The following operations export data from the OAMap schema in highly reduced for
 map(data, fcn, args=(), at="", names=None, numba=True)
 ```
 
-**(UNTESTED)**
-
 Produces a flat table of data (Numpy recarray, which can be passed as a single argument to the `pandas.DataFrame` constructor) from an OAMap dataset `data`. The `fcn` function with possible `args` arguments is applied to every element at path `at` to produce a row of the table. If `names` are not supplied, they'll be Numpy recarray defaults (`f0, f1, f2...`); otherwise, `names` labels the columns. The `numba` option has the same meaning as above.
+
+```python
+fcn(datum, *args) -> row of a table as a tuple of numbers
+```
+
+**(UNTESTED)**
 
 ### reduce
 
 ```python
 reduce(data, tally, fcn, args=(), at="", numba=True)
 ```
+
+Aggregates data by repeatedly applying the `fcn` function to the `tally` with possible `args` arguments at every element at path `at`, expecting a new `tally` in return. The `numba` option has the same meaning as above.
+
+```python
+fcn(datum, tally, *args) -> new tally
+```
+
+Intended for histogramming, though summation, max/min, averaging, etc. are also possible with arguments like this:
+
+```python
+reduce(data, 0, lambda x, tally: x + tally, at="muons/pt")
+```
+
+The initial `tally` value (`0` above), the second argument of `fcn`, and the return value of `fcn` must agree in data type (explicitly tested for Numba-compiled functions).
 
 **(UNTESTED)**
