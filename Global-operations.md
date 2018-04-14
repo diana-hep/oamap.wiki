@@ -93,7 +93,7 @@ filter(data, fcn, args=(), at="", numba=True)
 ### define
 
 ```python
-define(data, fieldname, fcn, args=(), at="", fieldtype=oamap.schema.Primitive(numpy.float64), numba=True)
+define(data, fieldname, fcn, args=(), at="", fieldtype=Primitive("float"), numba=True)
 ```
 
 # 2. Operations that return non-linked, non-OAMap data
@@ -106,6 +106,9 @@ The following operations export data from the OAMap schema in highly reduced for
 map(data, fcn, args=(), at="", names=None, numba=True)
 ```
 
+**(UNTESTED)**
+
+Produces a flat table of data (Numpy recarray, which can be passed as a single argument to the `pandas.DataFrame` constructor) from an OAMap dataset `data`. The `fcn` function with possible `args` arguments is applied to every element at path `at` to produce a row of the table. If `names` are not supplied, they'll be Numpy recarray defaults (`f0, f1, f2...`); otherwise, `names` labels the columns. The `numba` option has the same meaning as above.
 
 ### reduce
 
@@ -113,4 +116,4 @@ map(data, fcn, args=(), at="", names=None, numba=True)
 reduce(data, tally, fcn, args=(), at="", numba=True)
 ```
 
-
+**(UNTESTED)**
