@@ -128,10 +128,14 @@ Example of filtering events:
 Example of filtering particles:
 
 ```python
-new2 = filter(
-    data,
-    lambda muon: muon.charge > 0,
-    at="muons")
+>>> new2 = filter(
+...     data,
+...     lambda muon: muon.charge > 0,
+...     at="muons")
+>>> new2
+[<Record at index 0>, <Record at index 1>, <Record at index 2>]
+>>> project(new2, "muons")
+[[<Record at index 0>, <Record at index 2>], [], []]
 ```
 
 ### define
