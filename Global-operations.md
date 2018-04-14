@@ -93,7 +93,7 @@ filter(data, fcn, args=(), at="", numba=True)
 ### define
 
 ```python
-define(data, fieldname, fcn, args=(), at="", fieldtype=Primitive(float), numba=True)
+define(data, fieldname, fcn, args=(), at="", fieldtype=Primitive(float),numba=True)
 ```
 
 Adds a field `fieldname` at path `at` by applying `fcn` function with possible `args` arguments to every object at path `at`. The return type of `fcn` must be `fieldtype`. The `numba` option has the same meaning as above.
@@ -101,11 +101,30 @@ Adds a field `fieldname` at path `at` by applying `fcn` function with possible `
 ```python
 >>> data = (List(Record({"muons":
 ...     List(Record({"pt": "float64", "eta": "float64", "phi": "float64"}))}))
-...     .fromdata([{"muons": [{"pt": 3.14, "eta": 4.13, "phi": 22.2}]}]))
->>> new = define(data, "nummuons", lambda event: len(event.muons),
+...     .fromdata([
+...         {"muons": [
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...         ]},
+...         {"muons": [
+...         ]},
+...         {"muons": [
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...         ]},
+...     ]))
+>>> new = define(
+...     data,
+...     "nummuons",
+...     lambda event: len(event.muons),
 ...     fieldtype=Primitive("int64"))
+>>> new
+[<Record at index 0>, <Record at index 1>, <Record at index 2>]
 >>> new[0].nummuons
-1
+3
+>>> project(new, "nummuons")
+[3, 0, 2]
 ```
 
 # 2. Operations that return non-linked, non-OAMap data
