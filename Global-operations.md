@@ -80,15 +80,39 @@ mask(data, path, low, high=None)
 flatten(data, at="")
 ```
 
+Turn a list of lists into a simple list at path `at`.
+
+```python
+>>> data = List(List("int")).fromdata([[1, 2, 3], [], [4, 5]])
+>>> data
+[[1, 2, 3], [], [4, 5]]
+>>> flatten(data)
+[1, 2, 3, 4, 5]
+
+>>> data2 = (Record({"x": List(List("int")), "y": "bool"})
+...     .fromdata({"x": [[1, 2, 3], [], [4, 5]], "y": True}))
+>>> 
+>>> new = flatten(data2, at="x")
+>>> new.x
+[1, 2, 3, 4, 5]
+```
+
 ## D. Functionals: operations that depend on user-defined functions
 
 The following operations scale with the size of the schema, the read time of all the arrays required by the user-defined function, and the compute time of the user-defined function.
+
+In all such functions, the `numba` option has the following possible values:
+* `True` _(default)_: compile with Numba if Numba is installed (`import numba` does not raise an `ImportError`). Default Numba options will be used, which includes a fallback to partially compiled code if the user-defined function fails a type check.
+* `dict` of options: options to pass to Numba compilation. For example, `{"nopython": True, "nogil": True}` fails for partially compiled code and releases Python's GIL during execution.
+* `False` or `None`: pure Python; do not attempt to compile with Numba, even if Numba is available. This can be faster for small datasets (where compilation overhead dominates over runtime).
 
 ### filter
 
 ```python
 filter(data, fcn, args=(), at="", numba=True)
 ```
+
+Removes objects from `data` that fail the `fcn` function with possible `args` arguments at path `at`. The return type of `fcn` must be boolean (checked when compiled with Numba). The `numba` option has the meaning described above.
 
 Example of filtering events:
 
@@ -138,6 +162,54 @@ Example of filtering particles:
 [[<Record at index 0>, <Record at index 2>], [], []]
 ```
 
+Note that filtering without modifying the original is accomplished through pointers: the filtered data is a list of pointers to the data in the original list. Thus, a filtered dataset is actually an "event list," though this is transparent to the physicist. Compare the fully qualified schemas of `data` and `new`:
+
+```python
+>>> data._generator.namedschema().show()   # internal: adds fully qualified names
+List(
+  starts = 'object-B',
+  stops = 'object-E',
+  content = Record(
+    fields = {
+      'muons': List(
+        starts = 'object-L-Fmuons-B',
+        stops = 'object-L-Fmuons-E',
+        content = Record(
+          fields = {
+            'charge': Primitive(dtype('int8'),
+                          data='object-L-Fmuons-L-Fcharge-Di1'),
+            'pt': Primitive(dtype('float64'),
+                          data='object-L-Fmuons-L-Fpt-Df8')
+          })
+      )
+    })
+)
+>>> new.schema.show()
+List(                               # new List (shorter than the original)
+  starts = 'array-0',
+  stops = 'array-1',
+  namespace = 'namespace-0',
+  content = Pointer(                # new Pointer (to contents of the original)
+    positions = 'array-2',
+    namespace = 'namespace-0',
+    target = Record(
+      fields = {
+        'muons': List(
+          starts = 'object-L-Fmuons-B',
+          stops = 'object-L-Fmuons-E',
+          content = Record(
+            fields = {
+              'charge': Primitive(dtype('int8'),
+                            data='object-L-Fmuons-L-Fcharge-Di1'),
+              'pt': Primitive(dtype('float64'),
+                            data='object-L-Fmuons-L-Fpt-Df8')
+            })
+        )
+      })
+  )
+)
+```
+
 ### define
 
 ```python
@@ -145,7 +217,7 @@ define(data, fieldname, fcn, args=(), at="",
                               fieldtype=Primitive(numpy.float), numba=True)
 ```
 
-Adds a field `fieldname` at path `at` by applying `fcn` function with possible `args` arguments to every object at path `at`. The return type of `fcn` must be `fieldtype`. The `numba` option has the same meaning as above.
+Adds a field `fieldname` at path `at` by applying `fcn` function with possible `args` arguments to every object at path `at`. The return type of `fcn` must be `fieldtype`. The `numba` option has the meaning described above.
 
 Example of defining a new event attribute:
 
@@ -207,7 +279,7 @@ The following operations export data from the OAMap schema in highly reduced for
 map(data, fcn, args=(), at="", names=None, numba=True)
 ```
 
-Produces a flat table of data (Numpy recarray, which can be passed as a single argument to the `pandas.DataFrame` constructor) from an OAMap dataset `data`. The `fcn` function with possible `args` arguments is applied to every element at path `at` to produce a row of the table. If `names` are not supplied, they'll be Numpy recarray defaults (`f0, f1, f2...`); otherwise, `names` labels the columns. The `numba` option has the same meaning as above.
+Produces a flat table of data (Numpy recarray, which can be passed as a single argument to the `pandas.DataFrame` constructor) from an OAMap dataset `data`. The `fcn` function with possible `args` arguments is applied to every element at path `at` to produce a row of the table. If `names` are not supplied, they'll be Numpy recarray defaults (`f0, f1, f2...`); otherwise, `names` labels the columns.  The `numba` option has the meaning described above.
 
 ```
 fcn(datum, *args) -> row of a table as a tuple of numbers
@@ -221,7 +293,7 @@ fcn(datum, *args) -> row of a table as a tuple of numbers
 reduce(data, tally, fcn, args=(), at="", numba=True)
 ```
 
-Aggregates data by repeatedly applying the `fcn` function to the `tally` with possible `args` arguments at every element at path `at`, expecting a new `tally` in return. The `numba` option has the same meaning as above.
+Aggregates data by repeatedly applying the `fcn` function to the `tally` with possible `args` arguments at every element at path `at`, expecting a new `tally` in return.  The `numba` option has the meaning described above.
 
 ```
 fcn(datum, tally, *args) -> new tally
