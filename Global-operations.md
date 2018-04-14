@@ -18,49 +18,99 @@ In all cases, the old datasets remain available and unchanged after the operatio
 
 The following operations scale only with the size of the schema— they do not even need to read the data.
 
-### fieldname(data, path, newname)
+### fieldname
 
-### recordname(data, path, newname)
+```python
+fieldname(data, path, newname)
+```
 
-### project(data, path)
+### recordname
 
-### keep(data, *paths)
+```python
+recordname(data, path, newname)
+```
 
-### drop(data, *paths)
+### project
 
-### split(data, *paths)
+```python
+project(data, path)
+```
+
+### keep
+
+```python
+keep(data, *paths)
+```
+
+### drop
+
+```python
+drop(data, *paths)
+```
+
+### split
+
+```python
+split(data, *paths)
+```
 
 ## B. Operations that only need to read array data
 
 The following operations scale with the size of the schema and the read time of the few arrays they need to read.
 
-### merge(data, container, *paths)
+### merge
+
+```python
+merge(data, container, *paths)
+```
 
 ## C. Operations that also need to write array data
 
 The following operations scale with the size of the schema and the read and write times of the few arrays involved.
 
-### mask(data, path, low, high=None)
+### mask
 
-### flatten(data, at="")
+```python
+mask(data, path, low, high=None)
+```
+
+### flatten
+
+```python
+flatten(data, at="")
+```
 
 ## D. Functionals: operations that depend on user-defined functions
 
 The following operations scale with the size of the schema, the read time of all the arrays required by the user-defined function, and the compute time of the user-defined function.
 
-### filter(data, fcn, args=(), at="", numba=True)
+### filter
 
-### define(data, fieldname, fcn, args=(), at="", fieldtype=oamap.schema.Primitive(numpy.float64), numba=True)
+```python
+filter(data, fcn, args=(), at="", numba=True)
+```
+
+### define
+
+```python
+define(data, fieldname, fcn, args=(), at="", fieldtype=oamap.schema.Primitive(numpy.float64), numba=True)
+```
 
 # 2. Operations that return non-linked, non-OAMap data
 
 The following operations export data from the OAMap schema in highly reduced forms (so that they can be easily downloaded, unlike the original OAMap data).
 
-### map(data, fcn, args=(), at="", names=None, numba=True)
+### map
+
+```python
+map(data, fcn, args=(), at="", names=None, numba=True)
+```
 
 
+### reduce
 
-### reduce(data, tally, fcn, args=(), at="", numba=True)
-
+```python
+reduce(data, tally, fcn, args=(), at="", numba=True)
+```
 
 
