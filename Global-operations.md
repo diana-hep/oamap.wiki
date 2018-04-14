@@ -114,6 +114,7 @@ Example of filtering events:
 [[<Record at index 0>, <Record at index 1>, <Record at index 2>],
  [],
  [<Record at index 3>, <Record at index 4>]]
+
 >>> new = filter(
 ...     data,
 ...     lambda event: len(event.muons) > 0)
@@ -124,8 +125,14 @@ Example of filtering events:
  [<Record at index 3>, <Record at index 4>]]
 ```
 
+Example of filtering particles:
 
-
+```python
+new2 = filter(
+    data,
+    lambda muon: muon.charge > 0,
+    at="muons")
+```
 
 ### define
 
