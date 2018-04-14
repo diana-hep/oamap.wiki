@@ -96,6 +96,18 @@ filter(data, fcn, args=(), at="", numba=True)
 define(data, fieldname, fcn, args=(), at="", fieldtype=Primitive(float), numba=True)
 ```
 
+Adds a field `fieldname` at path `at` by applying `fcn` function with possible `args` arguments to every object at path `at`. The return type of `fcn` must be `fieldtype`. The `numba` option has the same meaning as above.
+
+```python
+>>> data = (List(Record({"muons":
+...     List(Record({"pt": "float64", "eta": "float64", "phi": "float64"}))}))
+...     .fromdata([{"muons": [{"pt": 3.14, "eta": 4.13, "phi": 22.2}]}]))
+>>> new = define(data, "nummuons", lambda event: len(event.muons),
+...     fieldtype=Primitive("int64"))
+>>> new[0].nummuons
+1
+```
+
 # 2. Operations that return non-linked, non-OAMap data
 
 The following operations export data from the OAMap schema in highly reduced forms (so that they can be easily downloaded, unlike the original OAMap data).
@@ -108,7 +120,7 @@ map(data, fcn, args=(), at="", names=None, numba=True)
 
 Produces a flat table of data (Numpy recarray, which can be passed as a single argument to the `pandas.DataFrame` constructor) from an OAMap dataset `data`. The `fcn` function with possible `args` arguments is applied to every element at path `at` to produce a row of the table. If `names` are not supplied, they'll be Numpy recarray defaults (`f0, f1, f2...`); otherwise, `names` labels the columns. The `numba` option has the same meaning as above.
 
-```python
+```
 fcn(datum, *args) -> row of a table as a tuple of numbers
 ```
 
@@ -122,7 +134,7 @@ reduce(data, tally, fcn, args=(), at="", numba=True)
 
 Aggregates data by repeatedly applying the `fcn` function to the `tally` with possible `args` arguments at every element at path `at`, expecting a new `tally` in return. The `numba` option has the same meaning as above.
 
-```python
+```
 fcn(datum, tally, *args) -> new tally
 ```
 
