@@ -24,10 +24,62 @@ The following operations scale only with the size of the schema— they do not e
 fieldname(data, path, newname)
 ```
 
+Renames a field of a record.
+
+Consider the following example:
+
+```python
+>>> from oamap.schema import *
+>>> data = (Record({"a": "int", "b": Record({"x": "bool", "y": List("int")})})
+...         .fromdata({"a": 1, "b": {"x": True, "y": [1, 2, 3]}}))
+>>> data
+<Record at index 0>
+>>> data.a
+1
+>>> data.b
+<Record at index 0>
+>>> data.b.x
+True
+>>> data.b.y
+[1, 2, 3]
+```
+
+Let's replace them with more fun names:
+
+```python
+>>> data = fieldname(data, "a", "awesome")
+>>> data = fieldname(data, "b", "bodacious")
+>>> data = fieldname(data, "bodacious/x", "xcellent")
+>>> data = fieldname(data, "bodacious/y", "yippee")
+
+>>> data.awesome
+1
+>>> data.bodacious
+<Record at index 0>
+>>> data.bodacious.xcellent
+True
+>>> data.bodacious.yippee
+[1, 2, 3]
+```
+
 ### recordname
 
 ```python
 recordname(data, path, newname)
+```
+
+Renames a record, which affects how it is displayed and possibly how it behaves (if extensions are defined for a particular name, like "LorentzVector").
+
+Continuing with the previous example:
+
+```python
+>>> data = recordname(data, "", "Bill")             # top-level path is ""
+>>> data = recordname(data, "bodacious", "Ted")     # using new field names
+
+>>> data
+<Bill at index 0>
+>>> data.bodacious
+<Ted at index 0>
 ```
 
 ### project
