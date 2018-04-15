@@ -14,11 +14,11 @@ The following operations allow the user to define new datasets, possibly on a re
 
 In all cases, the old datasets remain available and unchanged after the operation— these are functional transformations of immutable values.
 
-## A. Metadata-only operations
+# A. Metadata-only operations
 
 The following operations scale only with the size of the schema— they do not even need to read the data.
 
-### fieldname
+## fieldname
 
 ```python
 fieldname(data, path, newname)
@@ -62,7 +62,7 @@ True
 [1, 2, 3]
 ```
 
-### recordname
+## recordname
 
 ```python
 recordname(data, path, newname)
@@ -82,7 +82,7 @@ Continuing with the previous example:
 <Ted at index 0>
 ```
 
-### project
+## project
 
 ```python
 project(data, path)
@@ -153,7 +153,7 @@ But if we get rid of the pesky record structure, we can see through to the value
 
 This operation basically removes some of the abstraction that OAMap provides.
 
-### keep
+## keep
 
 ```python
 keep(data, *paths)
@@ -185,7 +185,7 @@ Traceback (most recent call last):
 AttributeError: 'Record' object has no attribute 'baddy'
 ```
 
-### drop
+## drop
 
 ```python
 drop(data, *paths)
@@ -216,7 +216,7 @@ AttributeError: 'Record' object has no attribute 'bad'
 AttributeError: 'Record' object has no attribute 'baddy'
 ```
 
-### split
+## split
 
 ```python
 split(data, *paths)
@@ -349,11 +349,11 @@ new event
     phi 22.2
 ```
 
-## B. Operations that only need to read array data
+# B. Operations that only need to read array data
 
 The following operations scale with the size of the schema and the read time of the few arrays they need to read.
 
-### merge
+## merge
 
 ```python
 merge(data, container, *paths)
@@ -381,11 +381,11 @@ event
     muon 3.14 4.13 22.2
 ```
 
-## C. Operations that also need to write array data
+# C. Operations that also need to write array data
 
 The following operations scale with the size of the schema and the read and write times of the few arrays involved.
 
-### mask
+## mask
 
 ```python
 mask(data, at, low, high=None)
@@ -457,7 +457,7 @@ The actual data are in an in-memory `dict` that needs to be saved in the databas
  'array-0': array([    1.1,     2.2, -1000. , -1000. ,     4.4,     5.5])}
 ```
 
-### flatten
+## flatten
 
 ```python
 flatten(data, at="")
@@ -480,7 +480,7 @@ Turn a list of lists into a simple list at path `at`.
 [1, 2, 3, 4, 5]
 ```
 
-## D. Functionals: operations that depend on user-defined functions
+# D. Functionals: operations that depend on user-defined functions
 
 The following operations scale with the size of the schema, the read time of all the arrays required by the user-defined function, and the compute time of the user-defined function.
 
@@ -489,7 +489,7 @@ In all such functions, the `numba` option has the following possible values:
 * `dict` of options: options to pass to Numba compilation. For example, `{"nopython": True, "nogil": True}` fails for partially compiled code and releases Python's GIL during execution.
 * `False` or `None`: pure Python; do not attempt to compile with Numba, even if Numba is available. This can be faster for small datasets (where compilation overhead dominates over runtime).
 
-### filter
+## filter
 
 ```python
 filter(data, fcn, args=(), at="", numba=True)
@@ -593,7 +593,7 @@ List(                               # new List (shorter than the original)
 )
 ```
 
-### define
+## define
 
 ```python
 define(data, fieldname, fcn, args=(), at="",
@@ -656,7 +656,7 @@ Example of defining a new particle attribute:
 
 The following operations export data from the OAMap schema in highly reduced forms (so that they can be easily downloaded, unlike the original OAMap data).
 
-### map
+## map
 
 ```python
 map(data, fcn, args=(), at="", names=None, numba=True)
@@ -668,9 +668,9 @@ Produces a flat table of data (Numpy recarray, which can be passed as a single a
 fcn(datum, *args) -> row of a table as a tuple of numbers
 ```
 
-**(UNTESTED)**
+**(UNTESTED, NO WORKING EXAMPLES)**
 
-### reduce
+## reduce
 
 ```python
 reduce(data, tally, fcn, args=(), at="", numba=True)
@@ -690,4 +690,4 @@ reduce(data, 0, lambda x, tally: x + tally, at="muons/pt")
 
 The initial `tally` value (`0` above), the second argument of `fcn`, and the return value of `fcn` must agree in data type (explicitly tested for Numba-compiled functions).
 
-**(UNTESTED)**
+**(UNTESTED, NO WORKING EXAMPLES)**
