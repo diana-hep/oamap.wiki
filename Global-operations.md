@@ -84,8 +84,17 @@ OAMap presents these as objects, which requires individual dereferencing to acce
 But if we get rid of the pesky record structure, we can see through to the values more easily:
 
 ```python
+>>> project(data, "met")
+[<Record at index 0>, <Record at index 1>, <Record at index 2>]
+
 >>> project(data, "met/pt")
 [10.1, 20.1, 30.1]
+
+>>> project(data, "muons")
+[[<Record at index 0>, <Record at index 1>, <Record at index 2>],
+ [],
+ [<Record at index 3>, <Record at index 4>]]
+
 >>> project(data, "muons/pt")
 [[1.1, 2.2, 3.3], [], [4.4, 5.5]]
 ```
