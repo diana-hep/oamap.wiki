@@ -71,7 +71,73 @@ The following operations scale with the size of the schema and the read and writ
 ### mask
 
 ```python
-mask(data, path, low, high=None)
+mask(data, at, low, high=None)
+```
+
+Replace values with `None` in `data` at path `at` that are either `low` or between `low` and `high` (inclusively on both endpoints). `NaN` is handled correctly.
+
+Example:
+
+```python
+>>> data = (List(Record({"muons":
+...     List(Record({"pt": "float64"}))}))
+...     .fromdata([
+...         {"muons": [
+...             {"pt": 1.1},
+...             {"pt": 2.2},
+...             {"pt": -1000}
+...         ]},
+...         {"muons": [
+...             {"pt": -1000},
+...             {"pt": 4.4},
+...             {"pt": 5.5}
+...         ]}
+...     ]))
+>>> data
+[<Record at index 0>, <Record at index 1>]
+>>> project(data, "muons/pt")
+[[1.1, 2.2, -1000.0], [-1000.0, 4.4, 5.5]]            # physicist used -1000 to mean "missing"
+
+>>> new = mask(data, "muons/pt", -1000)
+>>> new
+[<Record at index 0>, <Record at index 1>]
+>>> project(new, "muons/pt")
+[[1.1, 2.2, None], [None, 4.4, 5.5]]                  # None instead of -1000
+```
+
+The schema has been changed; new arrays have been added and distinguished from the old ones with a namespace.
+
+```python
+>>> new.schema.show()
+List(
+  starts = 'object-B',
+  stops = 'object-E',
+  content = Record(
+    fields = {
+      'muons': List(
+        starts = 'object-L-Fmuons-B',
+        stops = 'object-L-Fmuons-E',
+        content = Record(
+          fields = {
+            'pt': Primitive(dtype('float64'),
+                            nullable=True,            # pt is now nullable
+                            data='array-0',
+                            mask='array-1',           # with a mask array
+                            namespace='namespace-0')
+          })
+      )
+    })
+)
+```
+
+The actual data are in an in-memory `dict` that needs to be saved in the database (somehow).
+
+```python
+>>> new._arrays
+<__main__.DualSource object at 0x7aa1eba32550>
+>>> new._arrays.new
+{'array-1': array([ 0,  1, -1, -1,  4,  5], dtype=int32),
+ 'array-0': array([    1.1,     2.2, -1000. , -1000. ,     4.4,     5.5])}
 ```
 
 ### flatten
