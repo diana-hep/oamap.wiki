@@ -24,7 +24,7 @@ The following operations scale only with the size of the schema— they do not e
 fieldname(data, path, newname)
 ```
 
-Renames a field of a record.
+Renames a field at `path` of a record to `newname` in OAMap dataset `data`.
 
 Consider the following example:
 
@@ -68,7 +68,7 @@ True
 recordname(data, path, newname)
 ```
 
-Renames a record, which affects how it is displayed and possibly how it behaves (if extensions are defined for a particular name, like "LorentzVector").
+Renames a record at `path` to `newname` in OAMap dataset `data`. This affects how it is displayed and possibly how it behaves (if extensions are defined for a particular name, like "LorentzVector").
 
 Continuing with the previous example:
 
