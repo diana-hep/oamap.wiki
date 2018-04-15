@@ -42,10 +42,76 @@ project(data, path)
 keep(data, *paths)
 ```
 
+Eliminate all but the paths specified in `paths`.
+
+Example:
+
+```python
+>>> data = List(Record({"good": "int",
+...                     "goody": "float",
+...                     "bad": List("bool"),
+...                     "baddy": List("int")})).fromdata([
+...            {"good": 1, "goody": 1.1, "bad": [], "baddy": []},
+...            {"good": 2, "goody": 2.2, "bad": [True], "baddy": [1, 2, 3]},
+...            {"good": 3, "goody": 3.3, "bad": [False], "baddy": [4]}
+...        ])
+
+>>> new = keep(data, "good*")
+>>> new[0].good
+1
+>>> new[0].goody
+1.1
+>>> new[0].bad
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/home/pivarski/diana/oamap/oamap/proxy.py", line 248, in __getattr__
+    raise AttributeError("{0} object has no attribute {1}".format(repr("Record" if self._generator.name is None else self._generator.name), repr(field)))
+AttributeError: 'Record' object has no attribute 'bad'
+>>> new[0].baddy
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/home/pivarski/diana/oamap/oamap/proxy.py", line 248, in __getattr__
+    raise AttributeError("{0} object has no attribute {1}".format(repr("Record" if self._generator.name is None else self._generator.name), repr(field)))
+AttributeError: 'Record' object has no attribute 'baddy'
+```
+
 ### drop
 
 ```python
 drop(data, *paths)
+```
+
+Eliminate only the paths specified in `paths`.
+
+Example (different from above because they're nested in "x"):
+
+```python
+>>> data = Record({"x": List(Record({"good": "int",
+...                                  "goody": "float",
+...                                  "bad": List("bool"),
+...                                  "baddy": List("int")}))}).fromdata({"x": [
+...            {"good": 1, "goody": 1.1, "bad": [], "baddy": []},
+...            {"good": 2, "goody": 2.2, "bad": [True], "baddy": [1, 2, 3]},
+...            {"good": 3, "goody": 3.3, "bad": [False], "baddy": [4]}
+...        ]})
+
+>>> new = drop(data, "x/bad*")
+>>> new.x[0].good
+1
+>>> new.x[0].goody
+1.1
+>>> new.x[0].bad
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/home/pivarski/diana/oamap/oamap/proxy.py", line 248, in __getattr__
+    raise AttributeError("{0} object has no attribute {1}".format(repr("Record" if self._generator.name is None else self._generator.name), repr(field)))
+AttributeError: 'Record' object has no attribute 'bad'
+>>> new.x[0].baddy
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/home/pivarski/diana/oamap/oamap/proxy.py", line 248, in __getattr__
+    raise AttributeError("{0} object has no attribute {1}".format(repr("Record" if self._generator.name is None else self._generator.name), repr(field)))
+AttributeError: 'Record' object has no attribute 'baddy'
 ```
 
 ### split
@@ -138,7 +204,7 @@ List(
           })
       ),
       'phi': List(
-        starts = 'object-L-Fmuons-B',    # same arrays as the muon records, referenced
+        starts = 'object-L-Fmuons-B',    # same arrays as the muon records,
         stops = 'object-L-Fmuons-E',     # in multiple places in the same schema
         content = Primitive(dtype('float64'),
                       data='object-L-Fmuons-L-Fphi-Df8')
