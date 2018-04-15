@@ -62,16 +62,9 @@ Example:
 >>> new[0].goody
 1.1
 >>> new[0].bad
-Traceback (most recent call last):
-  File "<stdin>", line 1, in <module>
-  File "/home/pivarski/diana/oamap/oamap/proxy.py", line 248, in __getattr__
-    raise AttributeError("{0} object has no attribute {1}".format(repr("Record" if self._generator.name is None else self._generator.name), repr(field)))
 AttributeError: 'Record' object has no attribute 'bad'
 >>> new[0].baddy
 Traceback (most recent call last):
-  File "<stdin>", line 1, in <module>
-  File "/home/pivarski/diana/oamap/oamap/proxy.py", line 248, in __getattr__
-    raise AttributeError("{0} object has no attribute {1}".format(repr("Record" if self._generator.name is None else self._generator.name), repr(field)))
 AttributeError: 'Record' object has no attribute 'baddy'
 ```
 
@@ -101,16 +94,8 @@ Example (different from above because they're nested in "x"):
 >>> new.x[0].goody
 1.1
 >>> new.x[0].bad
-Traceback (most recent call last):
-  File "<stdin>", line 1, in <module>
-  File "/home/pivarski/diana/oamap/oamap/proxy.py", line 248, in __getattr__
-    raise AttributeError("{0} object has no attribute {1}".format(repr("Record" if self._generator.name is None else self._generator.name), repr(field)))
 AttributeError: 'Record' object has no attribute 'bad'
 >>> new.x[0].baddy
-Traceback (most recent call last):
-  File "<stdin>", line 1, in <module>
-  File "/home/pivarski/diana/oamap/oamap/proxy.py", line 248, in __getattr__
-    raise AttributeError("{0} object has no attribute {1}".format(repr("Record" if self._generator.name is None else self._generator.name), repr(field)))
 AttributeError: 'Record' object has no attribute 'baddy'
 ```
 
