@@ -36,6 +36,59 @@ recordname(data, path, newname)
 project(data, path)
 ```
 
+View a projection of the OAMap `data` at some `path`.
+
+For example, consider the following data:
+
+```python
+>>> data = (List(Record({
+...         "met": Record({"pt": "float64", "phi": "float64"}),
+...         "muons": List(Record({"pt": "float64", "eta": "float64", "phi": "float64"}))
+...     }))
+...     .fromdata([
+...         {"met": {"pt": 10.1, "phi": 32.1},
+...          "muons": [
+...             {"pt": 1.1, "eta": 4.13, "phi": 22.2},
+...             {"pt": 2.2, "eta": 4.13, "phi": 22.2},
+...             {"pt": 3.3, "eta": 4.13, "phi": 22.2},
+...         ]},
+...         {"met": {"pt": 20.1, "phi": 32.1},
+...          "muons": [
+...         ]},
+...         {"met": {"pt": 30.1, "phi": 32.1},
+...          "muons": [
+...             {"pt": 4.4, "eta": 4.13, "phi": 22.2},
+...             {"pt": 5.5, "eta": 4.13, "phi": 22.2},
+...         ]},
+...     ]))
+```
+
+OAMap presents these as objects, which requires individual dereferencing to access:
+
+```python
+>>> data
+[<Record at index 0>, <Record at index 1>, <Record at index 2>]
+>>> data[0].met
+<Record at index 0>
+>>> data[0].met.pt
+10.1
+>>> data[0].muons
+[<Record at index 0>, <Record at index 1>, <Record at index 2>]
+>>> data[0].muons[0].pt
+1.1
+```
+
+But if we get rid of the pesky record structure, we can see through to the values more easily:
+
+```python
+>>> project(data, "met/pt")
+[10.1, 20.1, 30.1]
+>>> project(data, "muons/pt")
+[[1.1, 2.2, 3.3], [], [4.4, 5.5]]
+```
+
+This operation basically removes some of the abstraction that OAMap provides.
+
 ### keep
 
 ```python
