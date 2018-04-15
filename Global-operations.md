@@ -42,8 +42,11 @@ For example, consider the following data:
 
 ```python
 >>> data = (List(Record({
-...         "met": Record({"pt": "float64", "phi": "float64"}),
-...         "muons": List(Record({"pt": "float64", "eta": "float64", "phi": "float64"}))
+...         "met": Record({"pt": "float64",
+...                        "phi": "float64"}),
+...         "muons": List(Record({"pt": "float64",
+...                               "eta": "float64",
+...                               "phi": "float64"}))
 ...     }))
 ...     .fromdata([
 ...         {"met": {"pt": 10.1, "phi": 32.1},
