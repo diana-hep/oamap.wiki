@@ -96,13 +96,13 @@ Example:
 >>> data
 [<Record at index 0>, <Record at index 1>]
 >>> project(data, "muons/pt")
-[[1.1, 2.2, -1000.0], [-1000.0, 4.4, 5.5]]            # physicist used -1000 to mean "missing"
+[[1.1, 2.2, -1000.0], [-1000.0, 4.4, 5.5]]  # physicist used -1000 to mean "missing"
 
 >>> new = mask(data, "muons/pt", -1000)
 >>> new
 [<Record at index 0>, <Record at index 1>]
 >>> project(new, "muons/pt")
-[[1.1, 2.2, None], [None, 4.4, 5.5]]                  # None instead of -1000
+[[1.1, 2.2, None], [None, 4.4, 5.5]]        # None instead of -1000
 ```
 
 The schema has been changed; new arrays have been added and distinguished from the old ones with a namespace.
@@ -120,9 +120,9 @@ List(
         content = Record(
           fields = {
             'pt': Primitive(dtype('float64'),
-                            nullable=True,            # pt is now nullable
+                            nullable=True,  # pt is now nullable
                             data='array-0',
-                            mask='array-1',           # with a mask array
+                            mask='array-1', # with a mask array
                             namespace='namespace-0')
           })
       )
