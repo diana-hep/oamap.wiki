@@ -54,6 +54,133 @@ drop(data, *paths)
 split(data, *paths)
 ```
 
+Splits a single list of records with fields identified by `paths` into separate lists, each representing just one field value.
+
+For example, consider the following data:
+
+```python
+>>> data = (List(Record({"muons":
+...     List(Record({"pt": "float64", "eta": "float64", "phi": "float64"}))}))
+...     .fromdata([
+...         {"muons": [
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...         ]},
+...         {"muons": [
+...         ]},
+...         {"muons": [
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...             {"pt": 3.14, "eta": 4.13, "phi": 22.2},
+...         ]},
+...     ]))
+
+>>> for event in data:
+...     print "event"
+...     for muon in event.muons:
+...         print "    muon", muon.pt, muon.eta, muon.phi
+... 
+event
+    muon 3.14 4.13 22.2
+    muon 3.14 4.13 22.2
+    muon 3.14 4.13 22.2
+event
+event
+    muon 3.14 4.13 22.2
+    muon 3.14 4.13 22.2
+```
+
+This split call removes the "phi" field from "muons," promoting it to its own list.
+
+```python
+>>> new = split(data, "muons/phi")
+
+>>> for event in new:
+...     print "new event"
+...     for muon in event.muons:
+...         print "    muon", muon.pt, muon.eta
+...     for phi in event.phi:
+...         print "    phi", phi
+... 
+new event
+    muon 3.14 4.13
+    muon 3.14 4.13
+    muon 3.14 4.13
+    phi 22.2
+    phi 22.2
+    phi 22.2
+new event
+new event
+    muon 3.14 4.13
+    muon 3.14 4.13
+    phi 22.2
+    phi 22.2
+```
+
+This is a purely metadata operation (though it couldn't be for rowwise data!). All that was changed was the schema:
+
+```python
+>>> new.schema.show()
+List(
+  starts = 'object-B',
+  stops = 'object-E',
+  content = Record(
+    fields = {
+      'muons': List(
+        starts = 'object-L-Fmuons-B',
+        stops = 'object-L-Fmuons-E',
+        content = Record(
+          fields = {
+            'eta': Primitive(dtype('float64'),
+                       data='object-L-Fmuons-L-Feta-Df8'),
+            'pt': Primitive(dtype('float64'),
+                       data='object-L-Fmuons-L-Fpt-Df8')
+          })
+      ),
+      'phi': List(
+        starts = 'object-L-Fmuons-B',    # same arrays as the muon records, referenced
+        stops = 'object-L-Fmuons-E',     # in multiple places in the same schema
+        content = Primitive(dtype('float64'),
+                      data='object-L-Fmuons-L-Fphi-Df8')
+      )
+    })
+)
+```
+
+Many fields can be split out of a record using the glob-pattern feature of paths:
+
+```python
+>>> new2 = split(data, "muons/*")
+
+>>> for event in new2:
+...     print "new event"
+...     for pt in event.pt:
+...         print "    pt", muon.pt
+...     for eta in event.eta:
+...         print "    eta", muon.eta
+...     for phi in event.phi:
+...         print "    phi", phi
+... 
+new event
+    pt 3.14
+    pt 3.14
+    pt 3.14
+    eta 4.13
+    eta 4.13
+    eta 4.13
+    phi 22.2
+    phi 22.2
+    phi 22.2
+new event
+new event
+    pt 3.14
+    pt 3.14
+    eta 4.13
+    eta 4.13
+    phi 22.2
+    phi 22.2
+```
+
 ## B. Operations that only need to read array data
 
 The following operations scale with the size of the schema and the read time of the few arrays they need to read.
@@ -62,6 +189,28 @@ The following operations scale with the size of the schema and the read time of 
 
 ```python
 merge(data, container, *paths)
+```
+
+Reverses the split operation by combining `paths` into a pre-existing or new `container`.
+
+Continuing with the previous example, merge can put the "phi" values back into the "muons" records because their lists are identical. This particular case is a metadata-only operation because the list's starts/stops arrays have the same names and therefore must be identical. However, if the lists do not have the same names, the merge operation must read the arrays to verify that they are the same.
+
+```python
+>>> undo = merge(new, "muons", "phi")
+
+>>> for event in undo:
+...     print "event"
+...     for muon in event.muons:
+...         print "    muon", muon.pt, muon.eta, muon.phi
+... 
+event
+    muon 3.14 4.13 22.2
+    muon 3.14 4.13 22.2
+    muon 3.14 4.13 22.2
+event
+event
+    muon 3.14 4.13 22.2
+    muon 3.14 4.13 22.2
 ```
 
 ## C. Operations that also need to write array data
