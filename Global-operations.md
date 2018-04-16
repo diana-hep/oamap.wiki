@@ -385,10 +385,10 @@ event
 
 The following operations scale with the size of the schema and the read and write times of the few arrays involved.
 
-## mask
+## tomask
 
 ```python
-mask(data, at, low, high=None)
+tomask(data, at, low, high=None)
 ```
 
 Replace values with `None` in `data` at path `at` that are either `low` or between `low` and `high` (inclusively on both endpoints). `NaN` is handled correctly.
@@ -415,7 +415,7 @@ Example:
 >>> project(data, "muons/pt")
 [[1.1, 2.2, -1000.0], [-1000.0, 4.4, 5.5]]   # physicist used -1000 for "missing"
 
->>> new = mask(data, "muons/pt", -1000)
+>>> new = tomask(data, "muons/pt", -1000)
 >>> new
 [<Record at index 0>, <Record at index 1>]
 >>> project(new, "muons/pt")
