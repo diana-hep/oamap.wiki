@@ -385,6 +385,41 @@ event
 
 The following operations scale with the size of the schema and the read and write times of the few arrays involved.
 
+## parent
+
+```python
+parent(data, fieldname, at)
+```
+
+Add a field `fieldname` to `data` at path `at` that points to the record's parent. The record must be in a list in a record.
+
+In the following example, we add an "event" field to each muon that points back to the event where the muon can be found. This is useful for functions that are defined on particles but need to access general information about the event. (With OAMap, it is easier to change the data structure than to add a for loop to a function.)
+
+```python
+>>> data = List(Record({"muons": List(Record({"pt": "float"}))})).fromdata([
+...     {"muons": [{"pt": 1.1}, {"pt": 2.2}, {"pt": 3.3}]},
+...     {"muons": []},
+...     {"muons": [{"pt": 4.4}, {"pt": 5.5}]}])
+>>> project(data, "muons/pt")
+[[1.1, 2.2, 3.3], [], [4.4, 5.5]]
+
+>>> new = parent(data, "event", "muons")
+>>> new[0].muons[0].event
+<Record at index 0>
+>>> new[0].muons[1].event
+<Record at index 0>
+>>> new[0].muons[2].event
+<Record at index 0>
+>>> new[2].muons[0].event
+<Record at index 2>
+>>> new[2].muons[1].event
+<Record at index 2>
+```
+
+## index
+
+## topointer
+
 ## tomask
 
 ```python
