@@ -703,7 +703,58 @@ Produces a flat table of data (Numpy recarray, which can be passed as a single a
 fcn(datum, *args) -> row of a table as a tuple of numbers
 ```
 
-**(UNTESTED, NO WORKING EXAMPLES)**
+Example event-level table:
+
+```python
+>>> data = (List(Record({
+...         "met": Record({"pt": "float64",
+...                        "phi": "float64"}),
+...         "muons": List(Record({"pt": "float64",
+...                               "eta": "float64",
+...                               "phi": "float64"}))
+...     }))
+...     .fromdata([
+...         {"met": {"pt": 10.1, "phi": 32.1},
+...          "muons": [
+...             {"pt": 1.1, "eta": 4.13, "phi": 22.2},
+...             {"pt": 2.2, "eta": 4.13, "phi": 22.2},
+...             {"pt": 3.3, "eta": 4.13, "phi": 22.2},
+...         ]},
+...         {"met": {"pt": 20.1, "phi": 32.1},
+...          "muons": [
+...         ]},
+...         {"met": {"pt": 30.1, "phi": 32.1},
+...          "muons": [
+...             {"pt": 4.4, "eta": 4.13, "phi": 22.2},
+...             {"pt": 5.5, "eta": 4.13, "phi": 22.2},
+...         ]},
+...     ]))
+>>> import pandas
+>>> pandas.DataFrame(map(
+...     data,
+...     lambda event: (event.met.pt, event.met.phi, len(event.muons)),
+...     names=["MET.pt", "MET.phi", "numMuons"]))
+   MET.pt  MET.phi  numMuons
+0    10.1     32.1         3
+1    20.1     32.1         0
+2    30.1     32.1         2
+```
+
+Example particle-level table:
+
+```python
+>>> pandas.DataFrame(map(
+...     data,
+...     lambda muon: (muon.pt, muon.eta, muon.phi),
+...     at="muons",
+...     names=["pt", "eta", "phi"]))
+    pt   eta   phi
+0  1.1  4.13  22.2
+1  2.2  4.13  22.2
+2  3.3  4.13  22.2
+3  4.4  4.13  22.2
+4  5.5  4.13  22.2
+```
 
 ## reduce
 
@@ -725,4 +776,13 @@ reduce(data, 0, lambda x, tally: x + tally, at="muons/pt")
 
 The initial `tally` value (`0` above), the second argument of `fcn`, and the return value of `fcn` must agree in data type (explicitly tested for Numba-compiled functions).
 
-**(UNTESTED, NO WORKING EXAMPLES)**
+Using the example data from "map" above, here's an event-level and a particle-level reduction:
+
+```python
+>>> reduce(data, 0.0, lambda event, tally: event.met.pt + tally)
+60.3
+>>> reduce(data, 0.0, lambda muon, tally: muon.pt + tally, at="muons")
+16.5
+```
+
+Histograms would be more interesting than sums, but the same interface applies: pass an unfilled histogram where `0.0` appears above, fill the histogram in the function, and return the filled histogram from the function.
