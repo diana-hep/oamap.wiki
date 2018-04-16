@@ -418,7 +418,27 @@ In the following example, we add an "event" field to each muon that points back 
 
 ## index
 
-## topointer
+```python
+index(data, fieldname, at)
+```
+
+Add a field `fieldname` to `data` at path `at` that indicates the record's position in its list. The record must be in a list.
+
+In the following example, we add an "i" field to each muon (using `data` from above) to enumerate muons in the event.
+
+```python
+>>> new = index(data, "i", "muons")
+>>> project(new, "muons/i")
+[[0, 1, 2], [], [0, 1]]
+```
+
+Similarly, we could add an event number to the top level list:
+
+```python
+>>> new2 = index(data, "eventnum", at="")
+>>> project(new2, "eventnum")
+[0, 1, 2]
+```
 
 ## tomask
 
